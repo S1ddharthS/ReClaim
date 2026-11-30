@@ -687,61 +687,204 @@ const server = http.createServer(async (req, res) => {
 
   // --- API: SURPLUS PLATFORM FUNCTIONALITY ---
 
-  // Materials list & search
-  if (pathname === '/api/materials' && req.method === 'GET') {
-    const q = (parsedUrl.searchParams.get('q') || '').toLowerCase();
-    const cat = parsedUrl.searchParams.get('category') || 'all';
-    const dist = parsedUrl.searchParams.get('distance') || 'all';
+const CATEGORY_ALIASES = {
+  Metals: 'Metals & Alloys',
+  Timber: 'Timber & Wood',
+  Masonry: 'Concrete & Masonry',
+  Electrical: 'Electrical & Cables',
+  Plumbing: 'Plumbing & Pipes',
+  Polymers: 'Plastics & Insulation',
+};
 
-    let filtered = state.materials.filter((m) => {
-      const matchQ = !q || m.title.toLowerCase().includes(q) || m.description.toLowerCase().includes(q);
-      const matchCat = cat === 'all' || m.category === cat;
-      const matchDist = dist === 'all' || m.distanceKm <= Number(dist);
-      return matchQ && matchCat && matchDist;
-    });
+function normalizeCategory(cat) {
+  if (!cat || cat === 'all') return cat;
+  return CATEGORY_ALIASES[cat] || cat;
+}
+
+function getEffectiveMaterialStatus(mat) {
+  if (mat.status === 'Verified' && isMaterialExpired(mat)) return 'Expired';
+  if (mat.status === 'Verified' && mat.availableQty <= 0) return 'Out of Stock';
+  return mat.status;
+}
+
+  // Materials list, search, and matching
+  if (pathname === '/api/materials' && req.method === 'GET') {
+    const q = (parsedUrl.searchParams.get('q') || '').toLowerCase().trim();
+    const cat = normalizeCategory(parsedUrl.searchParams.get('category') || 'all');
+    const dist = parsedUrl.searchParams.get('distance') || 'all';
+    const minQty = Number(parsedUrl.searchParams.get('minQty') || 0);
+    const includeAll = parsedUrl.searchParams.get('includeAll') === 'true';
+
+    let filtered = state.materials
+      .map((m) => ({ ...m, effectiveStatus: getEffectiveMaterialStatus(m) }))
+      .filter((m) => {
+        if (!includeAll && m.effectiveStatus !== 'Verified') return false;
+        const matchQ =
+          !q ||
+          m.title.toLowerCase().includes(q) ||
+          m.description.toLowerCase().includes(q) ||
+          m.location.toLowerCase().includes(q) ||
+          m.supplier.toLowerCase().includes(q) ||
+          m.category.toLowerCase().includes(q);
+        const matchCat = cat === 'all' || m.category === cat;
+        const matchDist = dist === 'all' || m.distanceKm <= Number(dist);
+        const matchQty = !minQty || m.availableQty >= minQty;
+        return matchQ && matchCat && matchDist && matchQty;
+      });
+
+    if (dist !== 'all' || parsedUrl.searchParams.get('sort') === 'distance') {
+      filtered.sort((a, b) => a.distanceKm - b.distanceKm);
+    }
 
     sendJson(res, { count: filtered.length, materials: filtered });
     return;
   }
 
-  // Add material
+  // Requirement matcher (US-09)
+  if (pathname === '/api/materials/match' && req.method === 'GET') {
+    const cat = normalizeCategory(parsedUrl.searchParams.get('category') || 'all');
+    const neededQty = Math.max(1, Number(parsedUrl.searchParams.get('qty') || 1));
+    const maxDist = Number(parsedUrl.searchParams.get('maxDistance') || 250);
+
+    const matches = state.materials
+      .filter((m) => getEffectiveMaterialStatus(m) === 'Verified')
+      .filter((m) => cat === 'all' || m.category === cat)
+      .filter((m) => m.availableQty >= neededQty && m.distanceKm <= maxDist)
+      .map((m) => {
+        const distScore = Math.max(0, Math.round(45 * (1 - m.distanceKm / Math.max(maxDist, 1))));
+        const qtyRatio = Math.min(1, neededQty / m.availableQty);
+        const stockScore = Math.round(30 + 15 * qtyRatio);
+        const condBonus = m.condition === 'New' ? 10 : m.condition === 'Like New' ? 8 : 5;
+        const matchScore = Math.min(99, distScore + stockScore + condBonus);
+        return {
+          ...m,
+          matchScore,
+          matchReason: `Verified ${m.category}, ${m.distanceKm} km away, ${m.availableQty} ${m.unit} in stock`
+        };
+      })
+      .sort((a, b) => b.matchScore - a.matchScore || a.distanceKm - b.distanceKm);
+
+    sendJson(res, { count: matches.length, matches });
+    return;
+  }
+
+  // Add material (US-02)
   if (pathname === '/api/materials' && req.method === 'POST') {
     const body = await parseBody(req);
-    if (!body.title || !body.qty || Number(body.qty) <= 0) {
-      sendJson(res, { error: 'Please provide material title and valid quantity > 0' }, 400);
+    const qty = Number(body.qty);
+    if (!body.title || !String(body.title).trim() || !Number.isFinite(qty) || qty <= 0) {
+      sendJson(res, { error: 'Please provide a material name and quantity greater than 0.' }, 400);
       return;
     }
+
+    const category = normalizeCategory(body.category || 'Metals & Alloys');
+    const factor = CATEGORY_FACTORS[category] || CATEGORY_FACTORS.Other;
+    const isDraft = Boolean(body.isDraft);
+    const defaultExpiry = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+
     const newMat = {
-      id: `MAT-2026-000${state.materials.length + 1}`,
-      title: body.title,
-      category: body.category || 'Other',
-      availableQty: Number(body.qty),
+      id: nextId('MAT', 'material'),
+      title: String(body.title).trim(),
+      category,
+      listedQty: qty,
+      availableQty: qty,
       reservedQty: 0,
       deliveredQty: 0,
-      unit: body.unit || 'units',
-      condition: body.condition || 'Good',
-      location: body.location || 'Bengaluru Industrial Zone',
-      distanceKm: 15,
-      supplier: body.supplier || 'Karnataka Steel & Alloys',
-      status: 'Waiting for Quality Check',
-      pickupDate: body.pickupDate || '2026-11-25',
-      description: body.description || 'Verified surplus industrial stock.'
+      unit: body.unit || 'pieces',
+      weightPerUnitKg: Number(body.weightPerUnitKg) > 0 ? Number(body.weightPerUnitKg) : factor.defaultUnitWeightKg,
+      condition: body.condition || 'Like New',
+      location: String(body.location || 'Bengaluru Industrial Zone').trim(),
+      distanceKm: Number(body.distanceKm) > 0 ? Number(body.distanceKm) : 15,
+      supplier: String(body.supplier || 'Apex Infrastructure Ltd').trim(),
+      status: isDraft ? 'Draft' : 'Waiting for Inspection',
+      pickupDate: body.pickupDate || new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
+      expiryDate: body.expiryDate || defaultExpiry,
+      inspector: null,
+      inspectionDate: null,
+      inspectionNotes: null,
+      description: String(body.description || body.notes || 'Surplus industrial material listed for verified reuse.').trim()
     };
     state.materials.unshift(newMat);
+    logActivity(newMat.supplier, isDraft ? 'Saved Draft Listing' : 'Submitted Material', `${newMat.id} ${newMat.title} (${qty} ${newMat.unit}) — ${newMat.status}`);
     sendJson(res, { success: true, material: newMat }, 201);
+    return;
+  }
+
+  // Edit material stock / details safely (US-03)
+  if (pathname.startsWith('/api/materials/') && pathname.split('/').length === 4 && req.method === 'PUT') {
+    const matId = pathname.split('/')[3];
+    const mat = state.materials.find((m) => m.id === matId);
+    if (!mat) {
+      sendJson(res, { error: 'Material listing not found.' }, 404);
+      return;
+    }
+
+    const body = await parseBody(req);
+    if (body.listedQty !== undefined) {
+      const nextListed = Number(body.listedQty);
+      if (!Number.isFinite(nextListed) || nextListed < 0) {
+        sendJson(res, { error: 'Quantity cannot be negative.' }, 400);
+        return;
+      }
+      const committed = mat.reservedQty + mat.deliveredQty;
+      if (nextListed < committed) {
+        sendJson(res, { error: `Cannot reduce listed stock below ${committed} ${mat.unit} already reserved or delivered.` }, 400);
+        return;
+      }
+      mat.listedQty = nextListed;
+      mat.availableQty = nextListed - committed;
+    }
+    if (body.location) mat.location = String(body.location).trim();
+    if (body.expiryDate) mat.expiryDate = body.expiryDate;
+    if (body.description) mat.description = String(body.description).trim();
+    if (body.submitForInspection && mat.status === 'Draft') {
+      mat.status = 'Waiting for Inspection';
+    }
+
+    logActivity(mat.supplier, 'Updated Stock', `${mat.id} Listed: ${mat.listedQty}, Available: ${mat.availableQty}, Reserved: ${mat.reservedQty}`);
+    sendJson(res, { success: true, material: { ...mat, effectiveStatus: getEffectiveMaterialStatus(mat) } });
+    return;
+  }
+
+  // Renew expired listing (US-06)
+  if (pathname.startsWith('/api/materials/') && pathname.endsWith('/renew') && req.method === 'POST') {
+    const matId = pathname.split('/')[3];
+    const mat = state.materials.find((m) => m.id === matId);
+    if (!mat) {
+      sendJson(res, { error: 'Material listing not found.' }, 404);
+      return;
+    }
+    const body = await parseBody(req);
+    const today = new Date().toISOString().slice(0, 10);
+    const nextExpiry = body.expiryDate || new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+    if (nextExpiry <= today) {
+      sendJson(res, { error: 'Please pick a future expiry date.' }, 400);
+      return;
+    }
+    mat.expiryDate = nextExpiry;
+    if (mat.status === 'Expired') mat.status = 'Verified';
+    logActivity(mat.supplier, 'Renewed Listing', `${mat.id} expiry extended to ${nextExpiry}`);
+    sendJson(res, { success: true, material: { ...mat, effectiveStatus: getEffectiveMaterialStatus(mat) } });
     return;
   }
 
   // Stock summary
   if (pathname === '/api/stock' && req.method === 'GET') {
-    const totalAvailable = state.materials.reduce((sum, m) => sum + m.availableQty, 0);
-    const totalReserved = state.materials.reduce((sum, m) => sum + m.reservedQty, 0);
-    const totalDelivered = state.materials.reduce((sum, m) => sum + m.deliveredQty, 0);
+    const items = state.materials.map((m) => ({
+      ...m,
+      listedQty: m.listedQty ?? (m.availableQty + m.reservedQty + m.deliveredQty),
+      effectiveStatus: getEffectiveMaterialStatus(m),
+    }));
+    const totalListed = items.reduce((sum, m) => sum + m.listedQty, 0);
+    const totalAvailable = items.reduce((sum, m) => sum + m.availableQty, 0);
+    const totalReserved = items.reduce((sum, m) => sum + m.reservedQty, 0);
+    const totalDelivered = items.reduce((sum, m) => sum + m.deliveredQty, 0);
     sendJson(res, {
+      totalListed,
       totalAvailable,
       totalReserved,
       totalDelivered,
-      items: state.materials
+      items
     });
     return;
   }
