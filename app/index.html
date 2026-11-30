@@ -675,22 +675,22 @@
       <div class="grid-4">
         <div class="stat-card">
           <div class="stat-label">Materials Reused</div>
-          <div class="stat-value">1,420 kg</div>
-          <div class="stat-note">↑ 12% this month</div>
+          <div class="stat-value" id="homeStatKg">—</div>
+          <div class="stat-note" id="homeStatTransfersNote">Verified completed transfers</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Landfill Waste Diverted</div>
-          <div class="stat-value">1.4 tons</div>
+          <div class="stat-value" id="homeStatLandfill">—</div>
           <div class="stat-note">Saved from disposal</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Emissions Prevented</div>
-          <div class="stat-value">3.2 tons CO₂e</div>
+          <div class="stat-value" id="homeStatCo2">—</div>
           <div class="stat-note">Clean circular reuse</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Active Companies</div>
-          <div class="stat-value">28</div>
+          <div class="stat-value" id="homeStatOrgs">—</div>
           <div class="stat-note">Verified suppliers & buyers</div>
         </div>
       </div>
@@ -698,94 +698,90 @@
 
     <!-- 2. BROWSE MATERIALS PAGE -->
     <div id="page-browse" class="page-content hidden">
-      <div class="section-header">
-        <h2>Browse Available Materials</h2>
-        <p>Search verified surplus materials available for reuse. Filter by category, condition, or location.</p>
+      <div class="section-header" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px;">
+        <div>
+          <h2>Browse Available Materials</h2>
+          <p>Only quality-checked, unexpired, in-stock materials appear here. Filter by keyword, category, distance, or project needs.</p>
+        </div>
+        <button class="btn btn-secondary" onclick="toggleMatcherPanel()">✨ Match My Project Needs</button>
+      </div>
+
+      <!-- Requirement Matcher Panel (US-09) -->
+      <div id="matcherPanel" class="card hidden" style="margin-bottom: 20px; border: 1px solid var(--primary); background: #F0FDFA;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <h3 class="card-title" style="margin-bottom: 0; color: var(--primary-dark);">Match Materials to Your Project</h3>
+          <button class="btn btn-sm btn-secondary" onclick="toggleMatcherPanel()">Close</button>
+        </div>
+        <div class="form-row" style="align-items: flex-end;">
+          <div>
+            <label for="matchCategory">Material Category</label>
+            <select id="matchCategory">
+              <option value="all">Any Category</option>
+              <option value="Metals & Alloys">Metals & Alloys</option>
+              <option value="Concrete & Masonry">Concrete & Masonry</option>
+              <option value="Timber & Wood">Timber & Wood</option>
+              <option value="Electrical & Cables">Electrical & Cables</option>
+              <option value="Plumbing & Pipes">Plumbing & Pipes</option>
+              <option value="Plastics & Insulation">Plastics & Insulation</option>
+            </select>
+          </div>
+          <div>
+            <label for="matchQty">Minimum Quantity Needed</label>
+            <input type="number" id="matchQty" min="1" value="50">
+          </div>
+          <div>
+            <label for="matchDistance">Max Distance (km)</label>
+            <select id="matchDistance">
+              <option value="25">Within 25 km</option>
+              <option value="50" selected>Within 50 km</option>
+              <option value="100">Within 100 km</option>
+              <option value="250">Within 250 km</option>
+            </select>
+          </div>
+          <div style="flex: 0 0 auto;">
+            <button class="btn btn-primary" onclick="runMaterialMatch()">Find Best Matches</button>
+          </div>
+        </div>
       </div>
 
       <!-- Search & Filters -->
       <div class="card" style="margin-bottom: 24px;">
         <div class="form-row" style="margin-bottom: 14px;">
           <div style="flex: 2;">
-            <label>Search by keyword</label>
-            <input type="text" id="searchInput" placeholder="e.g. Steel beams, copper pipe, plywood, gravel..." oninput="filterMaterials()">
+            <label for="searchInput">Search by keyword</label>
+            <input type="text" id="searchInput" placeholder="e.g. Steel beams, copper wiring, teak planks, cement..." oninput="filterMaterials()">
           </div>
           <div>
-            <label>Category</label>
+            <label for="categoryFilter">Category</label>
             <select id="categoryFilter" onchange="filterMaterials()">
               <option value="all">All Categories</option>
-              <option value="Metals">Metals & Structural Steel</option>
-              <option value="Timber">Timber & Wood Products</option>
-              <option value="Masonry">Concrete & Masonry</option>
-              <option value="Polymers">Plastics & Insulation</option>
+              <option value="Metals & Alloys">Metals & Alloys</option>
+              <option value="Concrete & Masonry">Concrete & Masonry</option>
+              <option value="Timber & Wood">Timber & Wood</option>
+              <option value="Electrical & Cables">Electrical & Cables</option>
+              <option value="Plumbing & Pipes">Plumbing & Pipes</option>
+              <option value="Plastics & Insulation">Plastics & Insulation</option>
             </select>
           </div>
           <div>
-            <label>Max Distance</label>
+            <label for="distanceFilter">Max Distance</label>
             <select id="distanceFilter" onchange="filterMaterials()">
               <option value="all">Any Distance</option>
               <option value="25">Within 25 km</option>
               <option value="50">Within 50 km</option>
               <option value="100">Within 100 km</option>
+              <option value="250">Within 250 km</option>
             </select>
           </div>
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 0.85rem; color: var(--text-muted);" id="resultCount">Showing 3 verified materials</span>
+          <span style="font-size: 0.85rem; color: var(--text-muted);" id="resultCount">Loading verified materials...</span>
           <button class="btn btn-sm btn-secondary" onclick="resetFilters()">Clear Filters</button>
         </div>
       </div>
 
       <!-- Listings Grid -->
-      <div class="grid-3" id="materialsGrid">
-        <!-- Card 1 -->
-        <div class="card material-card" data-category="Metals" data-distance="14" data-name="galvanized steel i-beams">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-            <span class="badge badge-verified">✓ Verified • Like New</span>
-            <span style="font-size: 0.8rem; color: var(--text-muted);">14 km away</span>
-          </div>
-          <h3 class="card-title">Galvanized Steel I-Beams (Grade 50)</h3>
-          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px;">Unused 6-meter steel structural beams from industrial warehouse expansion.</p>
-          <div style="background: var(--bg); padding: 10px; border-radius: 6px; margin-bottom: 14px; font-size: 0.85rem;">
-            <div><strong>Available Stock:</strong> <span style="color: var(--primary-dark); font-weight: 700;">30 units</span> (70 reserved)</div>
-            <div><strong>Location:</strong> Baikampady Industrial Area, Mangalore</div>
-            <div><strong>Supplier:</strong> Apex Structural Works</div>
-          </div>
-          <button class="btn btn-primary" style="width: 100%;" onclick="openRequestModal('Galvanized Steel I-Beams', 30, 'units')">Request Material</button>
-        </div>
-
-        <!-- Card 2 -->
-        <div class="card material-card" data-category="Timber" data-distance="22" data-name="hardwood timber formwork planks">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-            <span class="badge badge-verified">✓ Verified • Good</span>
-            <span style="font-size: 0.8rem; color: var(--text-muted);">22 km away</span>
-          </div>
-          <h3 class="card-title">Treated Timber Formwork Planks</h3>
-          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px;">Clean, dry shuttering planks suitable for framing, scaffolding, or outdoor works.</p>
-          <div style="background: var(--bg); padding: 10px; border-radius: 6px; margin-bottom: 14px; font-size: 0.85rem;">
-            <div><strong>Available Stock:</strong> <span style="color: var(--primary-dark); font-weight: 700;">120 pieces</span></div>
-            <div><strong>Location:</strong> Surathkal Yard, Karnataka</div>
-            <div><strong>Supplier:</strong> Coastal Buildcon</div>
-          </div>
-          <button class="btn btn-primary" style="width: 100%;" onclick="openRequestModal('Treated Timber Formwork Planks', 120, 'pieces')">Request Material</button>
-        </div>
-
-        <!-- Card 3 -->
-        <div class="card material-card" data-category="Masonry" data-distance="35" data-name="clay bricks masonry">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-            <span class="badge badge-verified">✓ Verified • New</span>
-            <span style="font-size: 0.8rem; color: var(--text-muted);">35 km away</span>
-          </div>
-          <h3 class="card-title">Wire-Cut Kiln Red Bricks</h3>
-          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px;">Palletized excess first-class red clay bricks in factory packaging.</p>
-          <div style="background: var(--bg); padding: 10px; border-radius: 6px; margin-bottom: 14px; font-size: 0.85rem;">
-            <div><strong>Available Stock:</strong> <span style="color: var(--primary-dark); font-weight: 700;">850 pieces</span></div>
-            <div><strong>Location:</strong> Bantwal Logistics Park</div>
-            <div><strong>Supplier:</strong> Highland Developers</div>
-          </div>
-          <button class="btn btn-primary" style="width: 100%;" onclick="openRequestModal('Wire-Cut Kiln Red Bricks', 850, 'pieces')">Request Material</button>
-        </div>
-      </div>
+      <div class="grid-3" id="materialsGrid"></div>
 
       <!-- Empty State for Search -->
       <div id="browseEmptyState" class="empty-state hidden">
@@ -1453,6 +1449,10 @@
       </div>
       <form onsubmit="submitRequest(event)">
         <div class="form-group">
+          <label for="reqBuyerOrg">Your Organization *</label>
+          <input type="text" id="reqBuyerOrg" value="GreenSpace Modular Interiors" required>
+        </div>
+        <div class="form-group">
           <label id="modalQtyLabel">Quantity Needed *</label>
           <input type="number" id="reqQty" min="1" required>
           <div class="help-text" id="modalMaxQtyText">Maximum available: 30</div>
@@ -1466,7 +1466,7 @@
           <input type="date" id="reqDate" required>
         </div>
         <div class="form-group">
-          <label>Delivery Choice *</label>
+          <label for="reqDeliveryType">Delivery Choice *</label>
           <select id="reqDeliveryType">
             <option value="pickup">We will arrange our own pickup</option>
             <option value="delivery">Please arrange delivery</option>
@@ -1477,6 +1477,20 @@
           <button type="submit" class="btn btn-primary">Send Request</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MATERIAL & INSPECTION DETAILS -->
+  <div id="materialDetailModal" class="modal-overlay hidden" onclick="closeMaterialDetailsModal()">
+    <div class="modal" style="max-width: 560px;" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="detailModalTitle">Material Inspection Details</h3>
+        <button class="close-btn" onclick="closeMaterialDetailsModal()">×</button>
+      </div>
+      <div id="detailModalBody" style="font-size: 0.92rem; line-height: 1.6;"></div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+        <button type="button" class="btn btn-secondary" onclick="closeMaterialDetailsModal()">Close</button>
+      </div>
     </div>
   </div>
 
@@ -1584,6 +1598,16 @@
       document.getElementById('notificationBanner').classList.add('hidden');
     }
 
+    // Safe HTML escaping
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     // --- MATERIALS API INTEGRATION ---
     async function loadMaterials() {
       try {
@@ -1600,21 +1624,22 @@
       const grid = document.querySelector('#page-browse .grid-3');
       if (!grid) return;
       grid.innerHTML = items.map(m => `
-        <div class="card material-card" data-name="${m.title.toLowerCase()}" data-category="${m.category}" data-distance="${m.distanceKm}">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-            <span class="badge badge-verified">✓ ${m.status}</span>
+        <div class="card material-card" data-name="${escapeHtml(m.title.toLowerCase())}" data-category="${escapeHtml(m.category)}" data-distance="${m.distanceKm}">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 8px;">
+            <span class="badge badge-verified">✓ ${escapeHtml(m.effectiveStatus || m.status)} • ${escapeHtml(m.condition)}</span>
             <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">${m.distanceKm} km away</span>
           </div>
-          <h3 class="card-title">${m.title}</h3>
-          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">${m.supplier} • ${m.location}</p>
+          ${m.matchScore ? `<div style="margin-bottom: 8px;"><span class="badge badge-info">${m.matchScore}% Match</span> <span style="font-size: 0.78rem; color: var(--text-muted);">${escapeHtml(m.matchReason)}</span></div>` : ''}
+          <h3 class="card-title">${escapeHtml(m.title)}</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">${escapeHtml(m.supplier)} • ${escapeHtml(m.location)}</p>
           <div style="background: var(--bg); padding: 10px; border-radius: 6px; margin-bottom: 14px; font-size: 0.88rem;">
-            <strong>Available Stock:</strong> ${m.availableQty} ${m.unit}<br>
-            <strong>Condition:</strong> ${m.condition}<br>
-            <strong>Ready by:</strong> ${m.pickupDate}
+            <strong>Category:</strong> ${escapeHtml(m.category)}<br>
+            <strong>Available Stock:</strong> <span style="color: var(--primary-dark); font-weight: 700;">${m.availableQty} ${escapeHtml(m.unit)}</span>${m.reservedQty ? ` (${m.reservedQty} reserved)` : ''}<br>
+            <strong>Ready by:</strong> ${escapeHtml(m.pickupDate)} • <strong>Expires:</strong> ${escapeHtml(m.expiryDate || 'N/A')}
           </div>
           <div style="display: flex; gap: 8px;">
-            <button class="btn btn-sm btn-primary" onclick="openRequestModal('${m.title.replace(/'/g, "\\'")}', ${m.availableQty}, '${m.unit}')">Request Material</button>
-            <button class="btn btn-sm btn-secondary" onclick="showNotification('Listing details for ' + '${m.id}')">View Details</button>
+            <button class="btn btn-sm btn-primary" style="flex: 1;" onclick="openRequestModal('${escapeHtml(m.id)}')">Request Material</button>
+            <button class="btn btn-sm btn-secondary" onclick="openMaterialDetailsModal('${escapeHtml(m.id)}')">View Details</button>
           </div>
         </div>
       `).join('');
@@ -1629,11 +1654,18 @@
       const dist = document.getElementById('distanceFilter').value;
 
       const filtered = appState.materials.filter(m => {
-        const matchQ = !q || m.title.toLowerCase().includes(q) || m.description.toLowerCase().includes(q);
+        const matchQ = !q ||
+          m.title.toLowerCase().includes(q) ||
+          (m.description || '').toLowerCase().includes(q) ||
+          (m.location || '').toLowerCase().includes(q) ||
+          (m.category || '').toLowerCase().includes(q);
         const matchCat = cat === 'all' || m.category === cat;
         const matchDist = dist === 'all' || m.distanceKm <= parseInt(dist, 10);
         return matchQ && matchCat && matchDist;
       });
+      if (dist !== 'all') {
+        filtered.sort((a, b) => a.distanceKm - b.distanceKm);
+      }
       renderBrowseCards(filtered);
     }
 
@@ -1642,6 +1674,60 @@
       document.getElementById('categoryFilter').value = 'all';
       document.getElementById('distanceFilter').value = 'all';
       renderBrowseCards(appState.materials);
+    }
+
+    function toggleMatcherPanel() {
+      document.getElementById('matcherPanel').classList.toggle('hidden');
+    }
+
+    async function runMaterialMatch() {
+      const cat = document.getElementById('matchCategory').value;
+      const qty = document.getElementById('matchQty').value || 1;
+      const maxDistance = document.getElementById('matchDistance').value || 50;
+      try {
+        const res = await fetch(`/api/materials/match?category=${encodeURIComponent(cat)}&qty=${encodeURIComponent(qty)}&maxDistance=${encodeURIComponent(maxDistance)}`);
+        const data = await res.json();
+        renderBrowseCards(data.matches || []);
+        if ((data.matches || []).length === 0) {
+          showNotification('No exact matches found. Try increasing your maximum distance or reducing needed quantity.');
+        } else {
+          showNotification(`Found ${data.matches.length} verified match${data.matches.length === 1 ? '' : 'es'} ranked by distance and stock fit.`);
+        }
+      } catch (err) {
+        showNotification('Error matching requirements.');
+      }
+    }
+
+    function openMaterialDetailsModal(matId) {
+      const m = appState.materials.find(item => item.id === matId);
+      if (!m) return;
+      document.getElementById('detailModalTitle').textContent = m.title;
+      document.getElementById('detailModalBody').innerHTML = `
+        <div style="margin-bottom: 12px;">
+          <span class="badge badge-verified">✓ ${escapeHtml(m.status)}</span>
+          <span class="badge badge-info" style="margin-left: 6px;">${escapeHtml(m.id)}</span>
+        </div>
+        <p style="color: var(--text-muted); margin-bottom: 14px;">${escapeHtml(m.description)}</p>
+        <div style="background: var(--bg); padding: 12px; border-radius: 8px; margin-bottom: 14px;">
+          <div><strong>Category:</strong> ${escapeHtml(m.category)}</div>
+          <div><strong>Condition:</strong> ${escapeHtml(m.condition)}</div>
+          <div><strong>Available Stock:</strong> ${m.availableQty} ${escapeHtml(m.unit)} (Listed: ${m.listedQty || m.availableQty})</div>
+          <div><strong>Pickup Location:</strong> ${escapeHtml(m.location)} (${m.distanceKm} km away)</div>
+          <div><strong>Supplier:</strong> ${escapeHtml(m.supplier)}</div>
+          <div><strong>Available Until:</strong> ${escapeHtml(m.expiryDate || 'N/A')}</div>
+        </div>
+        <div style="background: #F0FDF4; border: 1px solid #BBF7D0; padding: 12px; border-radius: 8px;">
+          <strong>Quality Inspection Record</strong><br>
+          <div><strong>Inspector:</strong> ${escapeHtml(m.inspector || 'Certified QA Team')}</div>
+          <div><strong>Inspection Date:</strong> ${escapeHtml(m.inspectionDate || 'Verified')}</div>
+          <div><strong>Notes:</strong> ${escapeHtml(m.inspectionNotes || 'Passed structural and condition checks.')}</div>
+        </div>
+      `;
+      document.getElementById('materialDetailModal').classList.remove('hidden');
+    }
+
+    function closeMaterialDetailsModal() {
+      document.getElementById('materialDetailModal').classList.add('hidden');
     }
 
     async function submitMaterial(event) {
@@ -1703,14 +1789,24 @@
 
     // --- REQUESTS API INTEGRATION ---
     let activeModalItem = null;
-    function openRequestModal(title, maxQty, unit) {
-      activeModalItem = { title, maxQty, unit };
+    function openRequestModal(matIdOrTitle, maxQtyArg, unitArg) {
+      const m = appState.materials.find(item => item.id === matIdOrTitle || item.title === matIdOrTitle);
+      const id = m ? m.id : null;
+      const title = m ? m.title : matIdOrTitle;
+      const maxQty = m ? m.availableQty : maxQtyArg;
+      const unit = m ? m.unit : unitArg;
+
+      activeModalItem = { id, title, maxQty, unit };
       document.getElementById('modalMaterialTitle').textContent = `Request ${title}`;
       document.getElementById('modalQtyLabel').textContent = `Quantity Needed (${unit}) *`;
       document.getElementById('modalMaxQtyText').textContent = `Maximum available: ${maxQty} ${unit}`;
       const input = document.getElementById('reqQty');
       input.max = maxQty;
       input.value = Math.min(10, maxQty);
+      const dateInput = document.getElementById('reqDate');
+      if (!dateInput.value) {
+        dateInput.value = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+      }
       document.getElementById('requestModal').classList.remove('hidden');
     }
     function closeRequestModal() {
@@ -1719,26 +1815,34 @@
 
     async function submitRequest(event) {
       event.preventDefault();
+      const buyerOrg = document.getElementById('reqBuyerOrg').value;
       const qty = document.getElementById('reqQty').value;
       const project = document.getElementById('reqProject').value;
       const neededBy = document.getElementById('reqDate').value;
+      const deliveryType = document.getElementById('reqDeliveryType').value;
 
       try {
         const res = await fetch('/api/requests', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            materialId: activeModalItem.id,
             materialTitle: activeModalItem.title,
+            buyerOrg,
             quantity: qty,
             plannedReuse: project,
-            neededBy
+            neededBy,
+            deliveryType
           })
         });
         const data = await res.json();
-        closeRequestModal();
         if (data.success) {
-          showNotification(`Your request for ${qty} ${activeModalItem.unit} of "${activeModalItem.title}" was submitted successfully!`);
+          closeRequestModal();
+          event.target.reset();
+          showNotification(`Your request ${data.request.id} for ${qty} ${activeModalItem.unit} of "${activeModalItem.title}" was submitted successfully!`);
           showPage('requests');
+        } else {
+          showNotification(data.error || 'Could not submit request.');
         }
       } catch (err) {
         showNotification('Error submitting request.');
@@ -1894,6 +1998,14 @@
       try {
         const res = await fetch('/api/impact');
         const data = await res.json();
+        const homeKg = document.getElementById('homeStatKg');
+        if (homeKg) {
+          homeKg.textContent = data.totalKgReused;
+          document.getElementById('homeStatLandfill').textContent = `${data.landfillAvoidedTonnes} tons`;
+          document.getElementById('homeStatCo2').textContent = `${data.co2AvoidedTonnes} tons CO₂e`;
+          document.getElementById('homeStatOrgs').textContent = data.activeParticipatingOrgs;
+          document.getElementById('homeStatTransfersNote').textContent = `${data.completedTransfers} completed transfers`;
+        }
         const statCards = document.querySelectorAll('#page-impact .stat-number');
         if (statCards.length >= 4) {
           statCards[0].textContent = data.totalKgReused;
