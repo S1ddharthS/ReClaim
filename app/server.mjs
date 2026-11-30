@@ -11,88 +11,231 @@ const ROOT = path.resolve(__dirname, '..');
 const PORT = process.env.PORT || 3000;
 const HTML_FILE = path.join(__dirname, 'index.html');
 
-// In-memory application state, initialized from project data files
+// Category emission factors (kg CO2e avoided per kg material reused) & default unit weights
+const CATEGORY_FACTORS = {
+  'Metals & Alloys': { co2PerKg: 2.1, defaultUnitWeightKg: 25 },
+  'Concrete & Masonry': { co2PerKg: 0.45, defaultUnitWeightKg: 40 },
+  'Timber & Wood': { co2PerKg: 1.2, defaultUnitWeightKg: 16 },
+  'Electrical & Cables': { co2PerKg: 3.4, defaultUnitWeightKg: 10 },
+  'Plumbing & Pipes': { co2PerKg: 1.8, defaultUnitWeightKg: 6 },
+  'Plastics & Insulation': { co2PerKg: 2.3, defaultUnitWeightKg: 8 },
+  'Other': { co2PerKg: 1.5, defaultUnitWeightKg: 12 },
+};
+
+// In-memory application state with strict inventory, request, and delivery invariants
 let state = {
+  counters: {
+    material: 7,
+    request: 4,
+    delivery: 5,
+    organization: 9,
+  },
+  organizations: [
+    {
+      id: 'ORG-2026-0001',
+      name: 'Apex Infrastructure Ltd',
+      role: 'Supplier',
+      email: 'surplus@apexinfra.in',
+      city: 'Bengaluru',
+      status: 'Verified',
+      joinedAt: '2026-11-02',
+    },
+    {
+      id: 'ORG-2026-0002',
+      name: 'Sobha Developers Surplus',
+      role: 'Supplier',
+      email: 'materials@sobhasurplus.in',
+      city: 'Bengaluru',
+      status: 'Verified',
+      joinedAt: '2026-11-03',
+    },
+    {
+      id: 'ORG-2026-0003',
+      name: 'Voltech Engineering',
+      role: 'Supplier',
+      email: 'stock@voltecheng.in',
+      city: 'Bengaluru',
+      status: 'Verified',
+      joinedAt: '2026-11-03',
+    },
+    {
+      id: 'ORG-2026-0004',
+      name: 'Heritage Salvage Co',
+      role: 'Supplier',
+      email: 'reuse@heritagesalvage.in',
+      city: 'Bengaluru',
+      status: 'Verified',
+      joinedAt: '2026-11-04',
+    },
+    {
+      id: 'ORG-2026-0005',
+      name: 'Cauvery Waterworks Contracting',
+      role: 'Supplier',
+      email: 'inventory@cauverywater.in',
+      city: 'Bengaluru',
+      status: 'Verified',
+      joinedAt: '2026-11-04',
+    },
+    {
+      id: 'ORG-2026-0006',
+      name: 'GreenSpace Modular Interiors',
+      role: 'Buyer',
+      email: 'procurement@greenspace.in',
+      city: 'Bengaluru',
+      status: 'Verified',
+      joinedAt: '2026-11-05',
+    },
+    {
+      id: 'ORG-2026-0007',
+      name: 'BuildWell Precast Structures',
+      role: 'Buyer',
+      email: 'sourcing@buildwell.in',
+      city: 'Bengaluru',
+      status: 'Verified',
+      joinedAt: '2026-11-06',
+    },
+    {
+      id: 'ORG-2026-0008',
+      name: 'Mangalore Green Infra LLP',
+      role: 'Both',
+      email: 'ops@mangaloregreen.in',
+      city: 'Mangalore',
+      status: 'Waiting for Verification',
+      joinedAt: '2026-11-30',
+    },
+  ],
   materials: [
     {
       id: 'MAT-2026-0001',
       title: 'Structural Steel I-Beams (Grade 50)',
       category: 'Metals & Alloys',
+      listedQty: 100,
       availableQty: 100,
       reservedQty: 0,
       deliveredQty: 0,
       unit: 'pieces',
+      weightPerUnitKg: 42,
       condition: 'Like New',
       location: 'Peenya Industrial Area, Bengaluru',
       distanceKm: 12,
       supplier: 'Apex Infrastructure Ltd',
       status: 'Verified',
-      pickupDate: '2026-11-20',
+      pickupDate: '2026-12-05',
+      expiryDate: '2027-01-15',
+      inspector: 'R. Kulkarni (Certified Inspector)',
+      inspectionDate: '2026-11-06',
+      inspectionNotes: 'Mill test certificates verified; zero structural corrosion or bending.',
       description: 'Surplus from commercial building project. Certified load-bearing beams with mill inspection reports.'
     },
     {
       id: 'MAT-2026-0002',
       title: 'Portland Pozzolana Cement (50kg Bags)',
       category: 'Concrete & Masonry',
+      listedQty: 300,
       availableQty: 250,
       reservedQty: 0,
       deliveredQty: 50,
       unit: 'bags',
+      weightPerUnitKg: 50,
       condition: 'New',
       location: 'Whitefield Tech Zone, Bengaluru',
       distanceKm: 28,
       supplier: 'Sobha Developers Surplus',
       status: 'Verified',
-      pickupDate: '2026-11-25',
+      pickupDate: '2026-12-08',
+      expiryDate: '2026-12-28',
+      inspector: 'R. Kulkarni (Certified Inspector)',
+      inspectionDate: '2026-11-04',
+      inspectionNotes: 'Factory-sealed pallets stored in dry warehouse; zero clumping.',
       description: 'Factory sealed surplus cement bags stored in dry, moisture-controlled warehouse.'
     },
     {
       id: 'MAT-2026-0003',
       title: 'Commercial Copper Wiring (4 sq.mm)',
       category: 'Electrical & Cables',
+      listedQty: 500,
       availableQty: 400,
       reservedQty: 0,
       deliveredQty: 100,
       unit: 'meters',
+      weightPerUnitKg: 0.45,
       condition: 'New',
       location: 'Electronics City, Bengaluru',
       distanceKm: 35,
       supplier: 'Voltech Engineering',
       status: 'Verified',
-      pickupDate: '2026-11-18',
+      pickupDate: '2026-12-10',
+      expiryDate: '2027-01-20',
+      inspector: 'A. Menon (Electrical QA)',
+      inspectionDate: '2026-11-05',
+      inspectionNotes: 'Insulation continuity and gauge verified against batch labels.',
       description: 'Unopened spools of high-grade copper wiring with fire-retardant insulation.'
     },
     {
       id: 'MAT-2026-0004',
       title: 'Reclaimed Teak Wood Planks',
       category: 'Timber & Wood',
+      listedQty: 120,
       availableQty: 80,
       reservedQty: 40,
       deliveredQty: 0,
       unit: 'pieces',
+      weightPerUnitKg: 18,
       condition: 'Good',
-      location: 'Yeshwanthpur Industrial Suburb',
+      location: 'Yeshwanthpur Industrial Suburb, Bengaluru',
       distanceKm: 18,
       supplier: 'Heritage Salvage Co',
       status: 'Verified',
-      pickupDate: '2026-11-22',
+      pickupDate: '2026-12-06',
+      expiryDate: '2026-12-25',
+      inspector: 'R. Kulkarni (Certified Inspector)',
+      inspectionDate: '2026-11-07',
+      inspectionNotes: 'Kiln-seasoned planks checked for moisture content and nails removed.',
       description: 'Seasoned, chemical-free teak timber salvaged from architectural retrofit.'
     },
     {
       id: 'MAT-2026-0005',
       title: 'Heavy Duty HDPE Water Pipes (6 inch)',
       category: 'Plumbing & Pipes',
+      listedQty: 200,
       availableQty: 120,
       reservedQty: 0,
       deliveredQty: 80,
       unit: 'meters',
+      weightPerUnitKg: 4.5,
       condition: 'Like New',
-      location: 'Bommasandra Industrial Area',
+      location: 'Bommasandra Industrial Area, Bengaluru',
       distanceKm: 42,
       supplier: 'Cauvery Waterworks Contracting',
       status: 'Verified',
-      pickupDate: '2026-11-30',
+      pickupDate: '2026-12-12',
+      expiryDate: '2027-01-10',
+      inspector: 'A. Menon (Quality QA)',
+      inspectionDate: '2026-11-04',
+      inspectionNotes: 'Pressure test certificates verified; UV-stabilized grade PE100.',
       description: 'Pressure tested, UV-resistant HDPE piping left over from municipal water supply line.'
+    },
+    {
+      id: 'MAT-2026-0006',
+      title: 'Insulated Copper Wiring Spools (16mm)',
+      category: 'Electrical & Cables',
+      listedQty: 40,
+      availableQty: 40,
+      reservedQty: 0,
+      deliveredQty: 0,
+      unit: 'coils',
+      weightPerUnitKg: 12,
+      condition: 'Like New',
+      location: 'Baikampady Industrial Area, Mangalore',
+      distanceKm: 14,
+      supplier: 'Apex Infrastructure Ltd',
+      status: 'Waiting for Inspection',
+      pickupDate: '2026-12-14',
+      expiryDate: '2027-01-18',
+      inspector: null,
+      inspectionDate: null,
+      inspectionNotes: null,
+      description: 'Armored industrial feeder coils awaiting inspector verification before buyer listing.'
     }
   ],
   requests: [
@@ -104,9 +247,10 @@ let state = {
       requestedQty: 40,
       unit: 'pieces',
       plannedReuse: 'Interior partitions for eco-certified co-working hub',
-      status: 'Waiting for Approval',
-      requestDate: '2026-11-08T10:30:00Z',
-      neededBy: '2026-11-22'
+      deliveryType: 'delivery',
+      status: 'Approved',
+      requestDate: '2026-11-07T10:30:00Z',
+      neededBy: '2026-12-06'
     },
     {
       id: 'REQ-2026-0002',
@@ -116,40 +260,133 @@ let state = {
       requestedQty: 70,
       unit: 'pieces',
       plannedReuse: 'Secondary support framing for agricultural warehouse',
+      deliveryType: 'pickup',
       status: 'Waiting for Approval',
       requestDate: '2026-11-08T11:45:00Z',
-      neededBy: '2026-11-24'
+      neededBy: '2026-12-10'
+    },
+    {
+      id: 'REQ-2026-0003',
+      materialId: 'MAT-2026-0002',
+      materialTitle: 'Portland Pozzolana Cement (50kg Bags)',
+      buyerOrg: 'GreenSpace Modular Interiors',
+      requestedQty: 50,
+      unit: 'bags',
+      plannedReuse: 'Precast footpath curbs for industrial campus',
+      deliveryType: 'delivery',
+      status: 'Waiting for Approval',
+      requestDate: '2026-11-10T09:15:00Z',
+      neededBy: '2026-12-14'
     }
   ],
   deliveries: [
     {
       id: 'DEL-2026-0001',
       requestId: 'REQ-2026-0000',
-      materialTitle: 'Heavy Duty HDPE Water Pipes',
+      materialId: 'MAT-2026-0005',
+      materialTitle: 'Heavy Duty HDPE Water Pipes (6 inch)',
+      category: 'Plumbing & Pipes',
       quantity: 80,
       unit: 'meters',
       carrier: 'SafeHaul Logistics',
       trackingCode: 'SH-2026-8841',
       pickupDate: '2026-11-05',
       status: 'Delivered',
+      supplier: 'Cauvery Waterworks Contracting',
       destination: 'Whitefield Site B',
       notes: 'Delivered in full. Clean condition check verified.'
     },
     {
       id: 'DEL-2026-0002',
-      requestId: 'REQ-2026-0002',
-      materialTitle: 'Structural Steel I-Beams',
-      quantity: 70,
+      requestId: 'REQ-2026-0000B',
+      materialId: 'MAT-2026-0002',
+      materialTitle: 'Portland Pozzolana Cement (50kg Bags)',
+      category: 'Concrete & Masonry',
+      quantity: 50,
+      unit: 'bags',
+      carrier: 'MetroFreight Express',
+      trackingCode: 'MF-2026-4410',
+      pickupDate: '2026-11-06',
+      status: 'Delivered',
+      supplier: 'Sobha Developers Surplus',
+      destination: 'Yelahanka Civic Works',
+      notes: 'All 50 sealed bags received dry and intact.'
+    },
+    {
+      id: 'DEL-2026-0003',
+      requestId: 'REQ-2026-0000C',
+      materialId: 'MAT-2026-0003',
+      materialTitle: 'Commercial Copper Wiring (4 sq.mm)',
+      category: 'Electrical & Cables',
+      quantity: 100,
+      unit: 'meters',
+      carrier: 'SafeHaul Logistics',
+      trackingCode: 'SH-2026-8904',
+      pickupDate: '2026-11-07',
+      status: 'Delivered',
+      supplier: 'Voltech Engineering',
+      destination: 'Hosur Metro Substation',
+      notes: 'Verified spool tags and meterage on receipt.'
+    },
+    {
+      id: 'DEL-2026-0004',
+      requestId: 'REQ-2026-0001',
+      materialId: 'MAT-2026-0004',
+      materialTitle: 'Reclaimed Teak Wood Planks',
+      category: 'Timber & Wood',
+      quantity: 40,
       unit: 'pieces',
       carrier: 'FastTrack Transport',
       trackingCode: 'FT-2026-9920',
       pickupDate: '2026-11-08',
       status: 'In Transit',
-      destination: 'Peenya Fabrication Yard',
+      supplier: 'Heritage Salvage Co',
+      destination: 'GreenSpace Modular Interiors',
       notes: 'Dispatched from supplier yard at 14:00. Driver en route.'
+    }
+  ],
+  activityLog: [
+    {
+      at: '2026-11-08T14:00:00Z',
+      actor: 'Delivery Coordinator',
+      action: 'Transfer In Transit',
+      detail: 'DEL-2026-0004 (40 pieces Reclaimed Teak Wood Planks) dispatched to GreenSpace Modular Interiors.'
+    },
+    {
+      at: '2026-11-07T12:15:00Z',
+      actor: 'Heritage Salvage Co',
+      action: 'Reservation Approved',
+      detail: 'Approved REQ-2026-0001 for 40 pieces of MAT-2026-0004 (Available: 120 -> 80, Reserved: 0 -> 40).'
+    },
+    {
+      at: '2026-11-06T09:00:00Z',
+      actor: 'R. Kulkarni (Certified Inspector)',
+      action: 'Quality Verified',
+      detail: 'Verified MAT-2026-0001 Structural Steel I-Beams (Grade 50) for buyer discovery.'
     }
   ]
 };
+
+function logActivity(actor, action, detail) {
+  state.activityLog.unshift({
+    at: new Date().toISOString(),
+    actor,
+    action,
+    detail,
+  });
+  if (state.activityLog.length > 50) state.activityLog.length = 50;
+}
+
+function nextId(prefix, key) {
+  const num = state.counters[key]++;
+  return `${prefix}-2026-${String(num).padStart(4, '0')}`;
+}
+
+function isMaterialExpired(mat) {
+  if (!mat.expiryDate) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  return mat.expiryDate < today;
+}
 
 // Helper: Read JSON file safely
 function loadJson(relPath) {
