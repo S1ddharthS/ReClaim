@@ -1171,23 +1171,193 @@ function getEffectiveMaterialStatus(mat) {
     return;
   }
 
-  // Environmental Impact Calculation (Dynamic)
-  if (pathname === '/api/impact' && req.method === 'GET') {
-    // Factors per category (kg CO2e avoided per kg reused)
-    const totalDelivered = state.materials.reduce((sum, m) => sum + m.deliveredQty, 0);
-    const kgReused = (totalDelivered * 65) + 18500; // base + dynamic
-    const co2AvoidedTonnes = Math.round((kgReused * 1.8) / 1000);
-    const landfillAvoidedTonnes = Math.round(kgReused / 1000);
-    const treesEquivalent = Math.round(co2AvoidedTonnes * 45);
+function computeImpact() {
+  const delivered = state.deliveries.filter((d) => d.status === 'Delivered');
+  const byCategory = {};
+  let totalKg = 0;
+  let totalCo2Kg = 0;
 
-    sendJson(res, {
-      totalKgReused: kgReused.toLocaleString(),
-      co2AvoidedTonnes,
-      landfillAvoidedTonnes,
-      treesEquivalent,
-      completedTransfers: state.deliveries.filter((d) => d.status === 'Delivered').length,
-      activeParticipatingOrgs: 14
+  for (const del of delivered) {
+    const mat = state.materials.find((m) => m.id === del.materialId || m.title === del.materialTitle);
+    const category = del.category || mat?.category || 'Other';
+    const factor = CATEGORY_FACTORS[category] || CATEGORY_FACTORS.Other;
+    const unitWeight = mat?.weightPerUnitKg || factor.defaultUnitWeightKg;
+    const kg = del.weightKg !== undefined ? Number(del.weightKg) : Math.round(del.quantity * unitWeight * 10) / 10;
+    const co2Kg = kg * factor.co2PerKg;
+
+    totalKg += kg;
+    totalCo2Kg += co2Kg;
+    if (!byCategory[category]) byCategory[category] = { category, kg: 0, co2Kg: 0, transfers: 0 };
+    byCategory[category].kg += kg;
+    byCategory[category].co2Kg += co2Kg;
+    byCategory[category].transfers += 1;
+  }
+
+  const totalKgRounded = Math.round(totalKg);
+  const co2AvoidedTonnes = Math.round((totalCo2Kg / 1000) * 10) / 10;
+  const landfillAvoidedTonnes = Math.round((totalKgRounded / 1000) * 10) / 10;
+  const treesEquivalent = Math.round((totalCo2Kg / 1000) * 45);
+  const categoryBreakdown = Object.values(byCategory)
+    .map((c) => ({
+      ...c,
+      kg: Math.round(c.kg),
+      co2Kg: Math.round(c.co2Kg),
+      percent: totalKgRounded > 0 ? Math.round((c.kg / totalKgRounded) * 100) : 0
+    }))
+    .sort((a, b) => b.kg - a.kg);
+
+  return {
+    totalKgNumeric: totalKgRounded,
+    totalKgReused: `${totalKgRounded.toLocaleString()} kg`,
+    co2AvoidedTonnes,
+    landfillAvoidedTonnes,
+    treesEquivalent,
+    completedTransfers: delivered.length,
+    activeParticipatingOrgs: state.organizations.filter((o) => o.status === 'Verified').length,
+    pendingOrgs: state.organizations.filter((o) => o.status === 'Waiting for Verification').length,
+    categoryBreakdown
+  };
+}
+
+  // Environmental Impact Calculation (Dynamic, category-weighted, US-14)
+  if (pathname === '/api/impact' && req.method === 'GET') {
+    sendJson(res, computeImpact());
+    return;
+  }
+
+  // Environmental Impact CSV Export (US-14)
+  if (pathname === '/api/impact/export' && req.method === 'GET') {
+    const impact = computeImpact();
+    const lines = [
+      'Delivery ID,Material,Category,Quantity,Unit,Destination,Estimated Weight (kg),CO2e Avoided (kg),Status',
+      ...state.deliveries
+        .filter((d) => d.status === 'Delivered')
+        .map((d) => {
+          const mat = state.materials.find((m) => m.id === d.materialId || m.title === d.materialTitle);
+          const category = d.category || mat?.category || 'Other';
+          const factor = CATEGORY_FACTORS[category] || CATEGORY_FACTORS.Other;
+          const unitWeight = mat?.weightPerUnitKg || factor.defaultUnitWeightKg;
+          const kg = Math.round(d.quantity * unitWeight * 10) / 10;
+          const co2 = Math.round(kg * factor.co2PerKg * 10) / 10;
+          return [d.id, `"${d.materialTitle.replace(/"/g, '""')}"`, `"${category}"`, d.quantity, d.unit, `"${d.destination}"`, kg, co2, d.status].join(',');
+        }),
+      '',
+      `Total Reused (kg),${impact.totalKgNumeric},Landfill Avoided (t),${impact.landfillAvoidedTonnes},CO2e Avoided (t),${impact.co2AvoidedTonnes},Completed Reuses,${impact.completedTransfers}`
+    ];
+    res.writeHead(200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="ReClaim_Environmental_Impact_Report.csv"'
     });
+    res.end(lines.join('\n'));
+    return;
+  }
+
+  // Organizations & Onboarding (US-01, US-16)
+  if (pathname === '/api/organizations' && req.method === 'GET') {
+    sendJson(res, {
+      organizations: state.organizations,
+      verifiedCount: state.organizations.filter((o) => o.status === 'Verified').length,
+      pendingCount: state.organizations.filter((o) => o.status === 'Waiting for Verification').length,
+    });
+    return;
+  }
+
+  if (pathname === '/api/organizations' && req.method === 'POST') {
+    const body = await parseBody(req);
+    const name = String(body.name || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
+    const city = String(body.city || 'Bengaluru').trim();
+    const role = body.role || 'Both';
+    if (!name || !email || !email.includes('@')) {
+      sendJson(res, { error: 'Organization name and a valid work email are required.' }, 400);
+      return;
+    }
+    const domain = email.split('@')[1];
+    const duplicate = state.organizations.find(
+      (o) => o.name.toLowerCase() === name.toLowerCase() && o.email.toLowerCase().endsWith(`@${domain}`)
+    );
+    if (duplicate) {
+      sendJson(res, { error: 'An account with this email domain already exists. Please contact support if you need help.' }, 409);
+      return;
+    }
+    const newOrg = {
+      id: nextId('ORG', 'organization'),
+      name,
+      role,
+      email,
+      city,
+      status: 'Waiting for Verification',
+      joinedAt: new Date().toISOString().slice(0, 10),
+    };
+    state.organizations.unshift(newOrg);
+    logActivity(name, 'Registered Organization', `${newOrg.id} (${role}) — Waiting for Verification`);
+    sendJson(res, { success: true, organization: newOrg }, 201);
+    return;
+  }
+
+  if (pathname.startsWith('/api/organizations/') && pathname.endsWith('/approve') && req.method === 'POST') {
+    const orgId = pathname.split('/')[3];
+    const org = state.organizations.find((o) => o.id === orgId);
+    if (!org) {
+      sendJson(res, { error: 'Organization not found.' }, 404);
+      return;
+    }
+    org.status = 'Verified';
+    logActivity('Administrator', 'Approved Organization', `${org.id} ${org.name} verified.`);
+    sendJson(res, { success: true, organization: org });
+    return;
+  }
+
+  if (pathname.startsWith('/api/organizations/') && pathname.endsWith('/pause') && req.method === 'POST') {
+    const orgId = pathname.split('/')[3];
+    const org = state.organizations.find((o) => o.id === orgId);
+    if (!org) {
+      sendJson(res, { error: 'Organization not found.' }, 404);
+      return;
+    }
+    org.status = org.status === 'Paused' ? 'Verified' : 'Paused';
+    logActivity('Administrator', `${org.status === 'Paused' ? 'Paused' : 'Reactivated'} Organization`, `${org.id} ${org.name}`);
+    sendJson(res, { success: true, organization: org });
+    return;
+  }
+
+  // Quality Inspection Queue & Decision (US-04, US-05)
+  if (pathname === '/api/inspections' && req.method === 'GET') {
+    const pending = state.materials.filter((m) => m.status === 'Waiting for Inspection');
+    const reviewed = state.materials.filter((m) => m.status === 'Verified' || m.status === 'Rejected');
+    sendJson(res, { pendingCount: pending.length, pending, reviewed });
+    return;
+  }
+
+  if (pathname.startsWith('/api/materials/') && pathname.endsWith('/inspect') && req.method === 'POST') {
+    const matId = pathname.split('/')[3];
+    const mat = state.materials.find((m) => m.id === matId);
+    if (!mat) {
+      sendJson(res, { error: 'Material listing not found.' }, 404);
+      return;
+    }
+    const body = await parseBody(req);
+    const decision = body.decision === 'Reject' ? 'Rejected' : 'Verified';
+    if (decision === 'Rejected' && !String(body.reason || '').trim()) {
+      sendJson(res, { error: 'Please provide a rejection reason for the supplier.' }, 400);
+      return;
+    }
+    mat.status = decision;
+    if (body.condition) mat.condition = body.condition;
+    mat.inspector = String(body.inspector || 'R. Kulkarni (Certified Inspector)').trim();
+    mat.inspectionDate = new Date().toISOString().slice(0, 10);
+    mat.inspectionNotes = decision === 'Rejected'
+      ? `Rejected (${body.reason}): ${body.notes || 'Please review details and resubmit.'}`
+      : String(body.notes || 'Condition and quantities verified against listing details.').trim();
+
+    logActivity(mat.inspector, `Quality ${decision}`, `${mat.id} ${mat.title} -> ${decision}`);
+    sendJson(res, { success: true, material: mat });
+    return;
+  }
+
+  // Platform Activity Audit Feed (US-03, US-15)
+  if (pathname === '/api/activity' && req.method === 'GET') {
+    sendJson(res, { events: state.activityLog });
     return;
   }
 
