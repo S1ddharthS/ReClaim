@@ -895,88 +895,154 @@ function getEffectiveMaterialStatus(mat) {
     return;
   }
 
-  // Submit Request
+  // Submit Request (US-10)
   if (pathname === '/api/requests' && req.method === 'POST') {
     const body = await parseBody(req);
     const mat = state.materials.find((m) => m.id === body.materialId || m.title === body.materialTitle);
-    const reqQty = Number(body.quantity) || 10;
+    if (!mat) {
+      sendJson(res, { error: 'Selected material listing was not found.' }, 404);
+      return;
+    }
+    if (getEffectiveMaterialStatus(mat) !== 'Verified') {
+      sendJson(res, { error: `Material is currently "${getEffectiveMaterialStatus(mat)}" and cannot be requested.` }, 400);
+      return;
+    }
+
+    const reqQty = Number(body.quantity);
+    if (!Number.isFinite(reqQty) || reqQty <= 0) {
+      sendJson(res, { error: 'Requested quantity must be greater than 0.' }, 400);
+      return;
+    }
+    if (reqQty > mat.availableQty) {
+      sendJson(res, { error: `Only ${mat.availableQty} ${mat.unit} currently available.` }, 400);
+      return;
+    }
+
+    const buyerOrg = String(body.buyerOrg || 'EcoBuild Infrastructure Corp').trim();
+    const duplicate = state.requests.find(
+      (r) => r.materialId === mat.id && r.buyerOrg === buyerOrg && r.status === 'Waiting for Approval'
+    );
+    if (duplicate) {
+      sendJson(res, { error: `You already have a pending request (${duplicate.id}) for this material.` }, 409);
+      return;
+    }
 
     const newReq = {
-      id: `REQ-2026-000${state.requests.length + 1}`,
-      materialId: mat ? mat.id : 'MAT-GEN',
-      materialTitle: body.materialTitle || (mat ? mat.title : 'Surplus Material'),
-      buyerOrg: body.buyerOrg || 'EcoBuild Infrastructure Corp',
+      id: nextId('REQ', 'request'),
+      materialId: mat.id,
+      materialTitle: mat.title,
+      buyerOrg,
       requestedQty: reqQty,
-      unit: mat ? mat.unit : 'units',
-      plannedReuse: body.plannedReuse || 'Structural reuse in upcoming facility construction',
+      unit: mat.unit,
+      plannedReuse: String(body.plannedReuse || 'Structural reuse in upcoming facility construction').trim(),
+      deliveryType: body.deliveryType === 'delivery' ? 'delivery' : 'pickup',
       status: 'Waiting for Approval',
       requestDate: new Date().toISOString(),
-      neededBy: body.neededBy || '2026-11-30'
+      neededBy: body.neededBy || new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10)
     };
     state.requests.unshift(newReq);
+    logActivity(buyerOrg, 'Submitted Material Request', `${newReq.id} for ${reqQty} ${mat.unit} of ${mat.title}`);
     sendJson(res, { success: true, request: newReq }, 201);
     return;
   }
 
-  // Approve Request with ATOMIC INVENTORY DECREMENT (demonstrating the BUG-01 fix)
+  // Approve Request with ATOMIC INVENTORY DECREMENT & idempotency guard (BUG-01 + US-11)
   if (pathname.startsWith('/api/requests/') && pathname.endsWith('/approve') && req.method === 'POST') {
     const reqId = pathname.split('/')[3];
     const targetReq = state.requests.find((r) => r.id === reqId);
     if (!targetReq) {
-      sendJson(res, { error: 'Request not found' }, 404);
+      sendJson(res, { error: 'Request not found.' }, 404);
+      return;
+    }
+    if (targetReq.status !== 'Waiting for Approval') {
+      sendJson(res, { error: `Request ${reqId} is already "${targetReq.status}". Duplicate approval blocked.` }, 409);
       return;
     }
 
     const mat = state.materials.find((m) => m.id === targetReq.materialId || m.title === targetReq.materialTitle);
-    if (mat) {
-      if (mat.availableQty < targetReq.requestedQty) {
-        sendJson(res, { error: `Insufficient stock! Only ${mat.availableQty} ${mat.unit} available.` }, 400);
-        return;
-      }
-      // ATOMIC TRANSACTIONAL UPDATE:
-      mat.availableQty -= targetReq.requestedQty;
-      mat.reservedQty += targetReq.requestedQty;
-      targetReq.status = 'Approved';
-
-      // Automatically schedule delivery
-      state.deliveries.unshift({
-        id: `DEL-2026-000${state.deliveries.length + 1}`,
-        requestId: targetReq.id,
-        materialTitle: mat.title,
-        quantity: targetReq.requestedQty,
-        unit: mat.unit,
-        carrier: 'FastTrack Logistics',
-        trackingCode: `FT-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-        pickupDate: new Date().toISOString().split('T')[0],
-        status: 'Scheduled',
-        destination: targetReq.buyerOrg,
-        notes: 'Hold approved. Pickup scheduled.'
-      });
-
-      sendJson(res, {
-        success: true,
-        message: 'Request approved! Available quantity decremented and Reserved quantity incremented.',
-        material: {
-          id: mat.id,
-          title: mat.title,
-          availableQty: mat.availableQty,
-          reservedQty: mat.reservedQty
-        }
-      });
+    if (!mat) {
+      sendJson(res, { error: 'Associated material listing was not found.' }, 404);
+      return;
+    }
+    if (mat.availableQty < targetReq.requestedQty) {
+      sendJson(res, { error: `Available stock has changed. Only ${mat.availableQty} ${mat.unit} available.` }, 400);
       return;
     }
 
+    // ATOMIC TRANSACTIONAL UPDATE:
+    mat.availableQty -= targetReq.requestedQty;
+    mat.reservedQty += targetReq.requestedQty;
     targetReq.status = 'Approved';
-    sendJson(res, { success: true, message: 'Request approved.' });
+    targetReq.approvedAt = new Date().toISOString();
+
+    const delivery = {
+      id: nextId('DEL', 'delivery'),
+      requestId: targetReq.id,
+      materialId: mat.id,
+      materialTitle: mat.title,
+      category: mat.category,
+      quantity: targetReq.requestedQty,
+      unit: mat.unit,
+      carrier: targetReq.deliveryType === 'pickup' ? `${targetReq.buyerOrg} Self-Pickup` : 'FastTrack Transport',
+      trackingCode: `FT-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      pickupDate: new Date().toISOString().split('T')[0],
+      status: 'Scheduled',
+      supplier: mat.supplier,
+      destination: targetReq.buyerOrg,
+      notes: 'Hold approved. Pickup scheduled.'
+    };
+    state.deliveries.unshift(delivery);
+    logActivity(mat.supplier, 'Approved Reservation', `${targetReq.id}: Available ${mat.availableQty + targetReq.requestedQty} -> ${mat.availableQty}, Reserved +${targetReq.requestedQty}`);
+
+    sendJson(res, {
+      success: true,
+      message: `Request approved! Available stock reduced to ${mat.availableQty} ${mat.unit}; Reserved increased to ${mat.reservedQty} ${mat.unit}.`,
+      material: {
+        id: mat.id,
+        title: mat.title,
+        availableQty: mat.availableQty,
+        reservedQty: mat.reservedQty
+      },
+      delivery
+    });
     return;
   }
 
-  // Reject Request
+  // Reject Request (US-11)
   if (pathname.startsWith('/api/requests/') && pathname.endsWith('/reject') && req.method === 'POST') {
     const reqId = pathname.split('/')[3];
     const targetReq = state.requests.find((r) => r.id === reqId);
-    if (targetReq) targetReq.status = 'Declined';
-    sendJson(res, { success: true, message: 'Request declined.' });
+    if (!targetReq) {
+      sendJson(res, { error: 'Request not found.' }, 404);
+      return;
+    }
+    if (targetReq.status !== 'Waiting for Approval') {
+      sendJson(res, { error: `Request ${reqId} is already "${targetReq.status}".` }, 409);
+      return;
+    }
+    const body = await parseBody(req);
+    targetReq.status = 'Declined';
+    targetReq.decisionReason = body.reason || 'Declined by supplier';
+    logActivity('Supplier', 'Declined Request', `${targetReq.id} (${targetReq.decisionReason})`);
+    sendJson(res, { success: true, message: 'Request declined.', request: targetReq });
+    return;
+  }
+
+  // Withdraw Request by Buyer (US-10)
+  if (pathname.startsWith('/api/requests/') && pathname.endsWith('/withdraw') && req.method === 'POST') {
+    const reqId = pathname.split('/')[3];
+    const targetReq = state.requests.find((r) => r.id === reqId);
+    if (!targetReq) {
+      sendJson(res, { error: 'Request not found.' }, 404);
+      return;
+    }
+    if (targetReq.status !== 'Waiting for Approval') {
+      sendJson(res, { error: `Cannot withdraw request with status "${targetReq.status}".` }, 409);
+      return;
+    }
+    targetReq.status = 'Withdrawn';
+    logActivity(targetReq.buyerOrg, 'Withdrew Request', `${targetReq.id} withdrawn before approval`);
+    sendJson(res, { success: true, message: 'Request withdrawn.', request: targetReq });
     return;
   }
 
@@ -986,31 +1052,121 @@ function getEffectiveMaterialStatus(mat) {
     return;
   }
 
-  // Confirm delivery
-  if (pathname.startsWith('/api/deliveries/') && pathname.endsWith('/confirm') && req.method === 'POST') {
+  // Advance delivery transit stage (Scheduled -> Picked Up -> In Transit) (US-12)
+  if (pathname.startsWith('/api/deliveries/') && pathname.endsWith('/status') && req.method === 'POST') {
     const delId = pathname.split('/')[3];
     const del = state.deliveries.find((d) => d.id === delId);
-    if (del) {
-      del.status = 'Delivered';
-      const mat = state.materials.find((m) => m.title === del.materialTitle);
-      if (mat) {
-        mat.reservedQty = Math.max(0, mat.reservedQty - del.quantity);
-        mat.deliveredQty += del.quantity;
-      }
+    if (!del) {
+      sendJson(res, { error: 'Delivery not found.' }, 404);
+      return;
     }
+    if (del.status === 'Delivered') {
+      sendJson(res, { error: 'Delivery is already completed.' }, 409);
+      return;
+    }
+    const body = await parseBody(req);
+    const allowed = ['Scheduled', 'Picked Up', 'In Transit'];
+    if (!allowed.includes(body.status)) {
+      sendJson(res, { error: `Invalid intermediate status. Use one of: ${allowed.join(', ')}` }, 400);
+      return;
+    }
+    del.status = body.status;
+    if (body.notes) del.notes = String(body.notes).trim();
+    logActivity('Delivery Coordinator', `Delivery ${del.status}`, `${del.id} (${del.materialTitle}) marked ${del.status}`);
     sendJson(res, { success: true, delivery: del });
     return;
   }
 
-  // Resolve mismatch
+  // Confirm delivery (idempotent, US-03 + US-12)
+  if (pathname.startsWith('/api/deliveries/') && pathname.endsWith('/confirm') && req.method === 'POST') {
+    const delId = pathname.split('/')[3];
+    const del = state.deliveries.find((d) => d.id === delId);
+    if (!del) {
+      sendJson(res, { error: 'Delivery not found.' }, 404);
+      return;
+    }
+    if (del.status === 'Delivered') {
+      sendJson(res, { error: `Delivery ${delId} is already marked Delivered.` }, 409);
+      return;
+    }
+
+    del.status = 'Delivered';
+    del.deliveredAt = new Date().toISOString();
+    del.notes = 'Delivery confirmed in full. Stock moved from Reserved to Delivered.';
+
+    const mat = state.materials.find((m) => m.id === del.materialId || m.title === del.materialTitle);
+    if (mat) {
+      const moved = Math.min(mat.reservedQty, del.quantity);
+      mat.reservedQty = Math.max(0, mat.reservedQty - moved);
+      mat.deliveredQty += moved;
+      mat.listedQty = mat.availableQty + mat.reservedQty + mat.deliveredQty;
+    }
+
+    logActivity('Delivery Coordinator', 'Confirmed Delivery', `${del.id}: ${del.quantity} ${del.unit} of ${del.materialTitle} moved to Delivered`);
+    sendJson(res, { success: true, delivery: del });
+    return;
+  }
+
+  // Resolve mismatch and atomically reconcile inventory (US-13)
   if (pathname.startsWith('/api/deliveries/') && pathname.endsWith('/mismatch') && req.method === 'POST') {
     const delId = pathname.split('/')[3];
     const body = await parseBody(req);
     const del = state.deliveries.find((d) => d.id === delId);
-    if (del) {
-      del.notes = `Mismatch resolved: received ${body.receivedQty} ${del.unit}. Reason: ${body.reason || 'Count correction'}.`;
-      del.status = 'Delivered';
+    if (!del) {
+      sendJson(res, { error: 'Delivery not found.' }, 404);
+      return;
     }
+    if (del.status === 'Delivered') {
+      sendJson(res, { error: `Delivery ${delId} has already been finalized.` }, 409);
+      return;
+    }
+
+    const receivedQty = Number(body.receivedQty);
+    if (!Number.isFinite(receivedQty) || receivedQty < 0) {
+      sendJson(res, { error: 'Received quantity must be zero or greater.' }, 400);
+      return;
+    }
+
+    const expectedQty = del.quantity;
+    const reason = body.reason || 'count';
+    const extraNotes = body.notes ? ` (${String(body.notes).trim()})` : '';
+    const mat = state.materials.find((m) => m.id === del.materialId || m.title === del.materialTitle);
+
+    if (mat) {
+      const heldForThisDelivery = Math.min(mat.reservedQty, expectedQty);
+      mat.reservedQty = Math.max(0, mat.reservedQty - heldForThisDelivery);
+
+      if (receivedQty <= heldForThisDelivery) {
+        mat.deliveredQty += receivedQty;
+        const unshipped = heldForThisDelivery - receivedQty;
+        if (reason === 'count' || reason === 'shortage') {
+          // Unshipped units remain physically available in supplier stock
+          mat.availableQty += unshipped;
+        }
+        // For damaged units, unshipped damaged units are removed from listedQty
+        mat.listedQty = mat.availableQty + mat.reservedQty + mat.deliveredQty;
+      } else {
+        const extra = receivedQty - heldForThisDelivery;
+        const fromAvailable = Math.min(mat.availableQty, extra);
+        mat.availableQty -= fromAvailable;
+        mat.deliveredQty += heldForThisDelivery + extra;
+        mat.listedQty = mat.availableQty + mat.reservedQty + mat.deliveredQty;
+      }
+    }
+
+    del.mismatch = {
+      expectedQty,
+      receivedQty,
+      difference: receivedQty - expectedQty,
+      reason,
+      notes: body.notes || '',
+      resolvedAt: new Date().toISOString()
+    };
+    del.quantity = receivedQty;
+    del.status = 'Delivered';
+    del.notes = `Mismatch resolved (${reason}): expected ${expectedQty}, received ${receivedQty} ${del.unit}${extraNotes}.`;
+
+    logActivity('Delivery Coordinator', 'Resolved Quantity Mismatch', `${del.id}: expected ${expectedQty}, received ${receivedQty} ${del.unit} (${reason})`);
     sendJson(res, { success: true, delivery: del });
     return;
   }
