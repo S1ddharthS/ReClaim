@@ -811,11 +811,12 @@
               <label for="matCategory">Category *</label>
               <select id="matCategory" required>
                 <option value="">Select category...</option>
-                <option value="Metals">Metals & Steel</option>
-                <option value="Timber">Timber & Wood</option>
-                <option value="Masonry">Concrete, Cement & Bricks</option>
-                <option value="Polymers">Plastics & Insulation</option>
-                <option value="Electrical">Cables & Electrical</option>
+                <option value="Metals & Alloys">Metals & Alloys</option>
+                <option value="Timber & Wood">Timber & Wood</option>
+                <option value="Concrete & Masonry">Concrete & Masonry</option>
+                <option value="Electrical & Cables">Electrical & Cables</option>
+                <option value="Plumbing & Pipes">Plumbing & Pipes</option>
+                <option value="Plastics & Insulation">Plastics & Insulation</option>
               </select>
             </div>
             <div class="form-group">
@@ -839,6 +840,8 @@
               <label for="matUnit">Unit of Measure *</label>
               <select id="matUnit" required>
                 <option value="pieces">Pieces / Units</option>
+                <option value="bags">Bags</option>
+                <option value="coils">Coils</option>
                 <option value="kg">Kilograms (kg)</option>
                 <option value="meters">Meters (m)</option>
                 <option value="sqm">Square Meters (m²)</option>
@@ -850,13 +853,18 @@
           <div class="form-row">
             <div class="form-group">
               <label for="matLocation">Pickup City *</label>
-              <input type="text" id="matLocation" placeholder="e.g. Mangalore, Karnataka" required>
+              <input type="text" id="matLocation" placeholder="e.g. Whitefield Industrial Area, Bengaluru" required>
             </div>
             <div class="form-group">
               <label for="matExpiry">Available Until (Expiry Date) *</label>
               <input type="date" id="matExpiry" required>
               <div class="help-text">When should this listing be removed if not requested?</div>
             </div>
+          </div>
+
+          <div class="form-group">
+            <label for="matSupplier">Supplier Organization</label>
+            <input type="text" id="matSupplier" value="Apex Infrastructure Ltd">
           </div>
 
           <div class="form-group">
@@ -877,7 +885,7 @@
       <div class="section-header" style="display: flex; justify-content: space-between; align-items: center;">
         <div>
           <h2>Manage Your Stock</h2>
-          <p>Keep track of how much material you listed, what is currently on hold, and what is available.</p>
+          <p>Keep track of Listed, Reserved, Delivered, and Available stock (Available = Listed - Reserved - Delivered).</p>
         </div>
         <button class="btn btn-primary" onclick="showPage('add')">+ Add Material</button>
       </div>
@@ -895,41 +903,7 @@
               <th>Actions</th>
             </tr>
           </thead>
-          <tbody id="stockTableBody">
-            <tr>
-              <td><strong>Galvanized Steel I-Beams (Grade 50)</strong><br><span style="font-size: 0.8rem; color: var(--text-muted);">MAT-2026-00018</span></td>
-              <td>100 units</td>
-              <td><span style="color: var(--accent); font-weight: 700;">70 units</span></td>
-              <td>0 units</td>
-              <td><span style="color: var(--success); font-weight: 700;">30 units</span></td>
-              <td><span class="badge badge-verified">Verified</span></td>
-              <td>
-                <button class="btn btn-sm btn-secondary" onclick="showNotification('Editing material details...')">Edit</button>
-              </td>
-            </tr>
-            <tr>
-              <td><strong>Treated Timber Formwork Planks</strong><br><span style="font-size: 0.8rem; color: var(--text-muted);">MAT-2026-00019</span></td>
-              <td>120 pieces</td>
-              <td>0 pieces</td>
-              <td>0 pieces</td>
-              <td><span style="color: var(--success); font-weight: 700;">120 pieces</span></td>
-              <td><span class="badge badge-verified">Verified</span></td>
-              <td>
-                <button class="btn btn-sm btn-secondary" onclick="showNotification('Editing material details...')">Edit</button>
-              </td>
-            </tr>
-            <tr>
-              <td><strong>Insulated Copper Wiring Spools (16mm)</strong><br><span style="font-size: 0.8rem; color: var(--text-muted);">MAT-2026-00021</span></td>
-              <td>40 coils</td>
-              <td>0 coils</td>
-              <td>0 coils</td>
-              <td><span style="color: var(--text-muted);">0 coils</span></td>
-              <td><span class="badge badge-pending">Waiting for Inspection</span></td>
-              <td>
-                <button class="btn btn-sm btn-secondary" onclick="showNotification('Editing material details...')">Edit</button>
-              </td>
-            </tr>
-          </tbody>
+          <tbody id="stockTableBody"></tbody>
         </table>
       </div>
     </div>
@@ -1494,6 +1468,41 @@
     </div>
   </div>
 
+  <!-- MODAL: EDIT STOCK / RENEW LISTING -->
+  <div id="editStockModal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="editStockTitle">Update Stock</h3>
+        <button class="close-btn" onclick="closeEditStockModal()">×</button>
+      </div>
+      <form onsubmit="submitEditStock(event)">
+        <div class="form-group">
+          <label for="editListedQty">Total Listed Quantity *</label>
+          <input type="number" id="editListedQty" min="0" required>
+          <div class="help-text" id="editStockConstraint">Cannot be lower than reserved + delivered units.</div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editLocation">Pickup Location *</label>
+            <input type="text" id="editLocation" required>
+          </div>
+          <div class="form-group">
+            <label for="editExpiry">Expiry Date *</label>
+            <input type="date" id="editExpiry" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="editDescription">Notes / Description</label>
+          <textarea id="editDescription" rows="2"></textarea>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          <button type="button" class="btn btn-secondary" onclick="closeEditStockModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: REPORT QUANTITY MISMATCH -->
   <div id="mismatchModal" class="modal-overlay hidden">
     <div class="modal">
@@ -1730,25 +1739,50 @@
       document.getElementById('materialDetailModal').classList.add('hidden');
     }
 
-    async function submitMaterial(event) {
-      event.preventDefault();
-      const name = document.getElementById('matName').value;
+    async function postMaterial(isDraft) {
+      const name = document.getElementById('matName').value.trim();
       const qty = document.getElementById('matQty').value;
       const unit = document.getElementById('matUnit').value;
-      const cat = document.getElementById('matCat') ? document.getElementById('matCat').value : 'Metals & Alloys';
-      const cond = document.getElementById('matCondition') ? document.getElementById('matCondition').value : 'Like New';
+      const cat = document.getElementById('matCategory').value;
+      const cond = document.getElementById('matCondition').value;
+      const location = document.getElementById('matLocation').value.trim();
+      const expiryDate = document.getElementById('matExpiry').value;
+      const supplier = document.getElementById('matSupplier') ? document.getElementById('matSupplier').value.trim() : 'Apex Infrastructure Ltd';
+      const notes = document.getElementById('matNotes').value.trim();
+
+      if (!name || !qty || Number(qty) <= 0) {
+        showNotification('Please provide a material name and quantity greater than 0.');
+        return;
+      }
 
       try {
         const res = await fetch('/api/materials', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title: name, qty, unit, category: cat, condition: cond })
+          body: JSON.stringify({
+            title: name,
+            qty,
+            unit,
+            category: cat || 'Metals & Alloys',
+            condition: cond,
+            location,
+            expiryDate,
+            supplier,
+            notes,
+            isDraft
+          })
         });
         const result = await res.json();
         if (result.success) {
-          showNotification(`"${name}" (${qty} ${unit}) added successfully! Ready for quality inspection.`);
-          event.target.reset();
+          showNotification(
+            isDraft
+              ? `"${name}" (${result.material.id}) saved as Draft. Submit it from Manage Stock when ready.`
+              : `"${name}" (${result.material.id}, ${qty} ${unit}) submitted for quality inspection!`
+          );
+          document.getElementById('addMaterialForm').reset();
+          setDefaultMaterialExpiry();
           loadMaterials();
+          loadStock();
           showPage('stock');
         } else {
           showNotification(result.error || 'Failed to add material.');
@@ -1758,32 +1792,150 @@
       }
     }
 
-    function saveDraft() {
-      showNotification('Material listing saved as Draft. You can complete it anytime from Manage Stock.');
+    async function submitMaterial(event) {
+      event.preventDefault();
+      await postMaterial(false);
+    }
+
+    async function saveDraft() {
+      await postMaterial(true);
+    }
+
+    function setDefaultMaterialExpiry() {
+      const expiryInput = document.getElementById('matExpiry');
+      if (expiryInput && !expiryInput.value) {
+        expiryInput.value = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+      }
     }
 
     // --- STOCK API INTEGRATION ---
+    let stockItemsCache = [];
+    let editingStockId = null;
+
+    function getStatusBadgeClass(status) {
+      if (status === 'Verified') return 'badge-verified';
+      if (status === 'Rejected' || status === 'Expired' || status === 'Out of Stock') return 'badge-danger';
+      return 'badge-pending';
+    }
+
     async function loadStock() {
       try {
         const res = await fetch('/api/stock');
         const data = await res.json();
-        const tbody = document.querySelector('#page-stock tbody');
+        stockItemsCache = data.items || [];
+        const tbody = document.getElementById('stockTableBody');
         if (!tbody) return;
 
-        tbody.innerHTML = (data.items || []).map(m => `
-          <tr>
-            <td><strong>${m.title}</strong><br><span style="font-size: 0.78rem; color: var(--text-muted);">${m.id} • ${m.category}</span></td>
-            <td><strong>${m.availableQty} ${m.unit}</strong></td>
-            <td><span style="color: var(--warning); font-weight: 600;">${m.reservedQty} ${m.unit}</span></td>
-            <td><span style="color: var(--success); font-weight: 600;">${m.deliveredQty} ${m.unit}</span></td>
-            <td><span class="badge badge-verified">${m.status}</span></td>
-            <td>
-              <button class="btn btn-sm btn-secondary" onclick="showNotification('Editing ${m.title}')">Edit</button>
-            </td>
-          </tr>
-        `).join('');
+        tbody.innerHTML = stockItemsCache.map(m => {
+          const status = m.effectiveStatus || m.status;
+          const listed = m.listedQty ?? (m.availableQty + m.reservedQty + m.deliveredQty);
+          return `
+            <tr>
+              <td>
+                <strong>${escapeHtml(m.title)}</strong><br>
+                <span style="font-size: 0.78rem; color: var(--text-muted);">${escapeHtml(m.id)} • ${escapeHtml(m.category)} • Expires: ${escapeHtml(m.expiryDate || 'N/A')}</span>
+              </td>
+              <td>${listed} ${escapeHtml(m.unit)}</td>
+              <td><span style="color: var(--warning); font-weight: 600;">${m.reservedQty} ${escapeHtml(m.unit)}</span></td>
+              <td><span style="color: var(--primary); font-weight: 600;">${m.deliveredQty} ${escapeHtml(m.unit)}</span></td>
+              <td><strong style="color: ${m.availableQty > 0 ? 'var(--success)' : 'var(--text-muted)'};">${m.availableQty} ${escapeHtml(m.unit)}</strong></td>
+              <td><span class="badge ${getStatusBadgeClass(status)}">${escapeHtml(status)}</span></td>
+              <td>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  <button class="btn btn-sm btn-secondary" onclick="openEditStockModal('${escapeHtml(m.id)}')">Edit</button>
+                  ${status === 'Draft' ? `<button class="btn btn-sm btn-primary" onclick="submitDraftForInspection('${escapeHtml(m.id)}')">Submit Check</button>` : ''}
+                  ${status === 'Expired' ? `<button class="btn btn-sm btn-primary" onclick="renewListing('${escapeHtml(m.id)}')">Renew</button>` : ''}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
       } catch (err) {
         console.error('Error loading stock:', err);
+      }
+    }
+
+    function openEditStockModal(matId) {
+      const m = stockItemsCache.find(item => item.id === matId);
+      if (!m) return;
+      editingStockId = matId;
+      const committed = m.reservedQty + m.deliveredQty;
+      document.getElementById('editStockTitle').textContent = `Edit ${m.title}`;
+      const qtyInput = document.getElementById('editListedQty');
+      qtyInput.value = m.listedQty ?? (m.availableQty + committed);
+      qtyInput.min = committed;
+      document.getElementById('editStockConstraint').textContent = `Reserved: ${m.reservedQty} ${m.unit}, Delivered: ${m.deliveredQty} ${m.unit} (Minimum listed: ${committed}).`;
+      document.getElementById('editLocation').value = m.location || '';
+      document.getElementById('editExpiry').value = m.expiryDate || '';
+      document.getElementById('editDescription').value = m.description || '';
+      document.getElementById('editStockModal').classList.remove('hidden');
+    }
+
+    function closeEditStockModal() {
+      document.getElementById('editStockModal').classList.add('hidden');
+    }
+
+    async function submitEditStock(event) {
+      event.preventDefault();
+      if (!editingStockId) return;
+      try {
+        const res = await fetch(`/api/materials/${editingStockId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            listedQty: Number(document.getElementById('editListedQty').value),
+            location: document.getElementById('editLocation').value,
+            expiryDate: document.getElementById('editExpiry').value,
+            description: document.getElementById('editDescription').value
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          closeEditStockModal();
+          showNotification(`Stock updated for ${data.material.id}: Available ${data.material.availableQty} ${data.material.unit}.`);
+          loadStock();
+          loadMaterials();
+        } else {
+          showNotification(data.error || 'Could not update stock.');
+        }
+      } catch (err) {
+        showNotification('Error updating stock.');
+      }
+    }
+
+    async function submitDraftForInspection(matId) {
+      try {
+        const res = await fetch(`/api/materials/${matId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ submitForInspection: true })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showNotification(`${matId} submitted for quality inspection!`);
+          loadStock();
+        }
+      } catch (err) {
+        showNotification('Error submitting draft.');
+      }
+    }
+
+    async function renewListing(matId) {
+      const nextDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+      try {
+        const res = await fetch(`/api/materials/${matId}/renew`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ expiryDate: nextDate })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showNotification(`Listing ${matId} renewed until ${nextDate}.`);
+          loadStock();
+          loadMaterials();
+        }
+      } catch (err) {
+        showNotification('Error renewing listing.');
       }
     }
 
@@ -2300,6 +2452,7 @@
 
     // Initial boot
     document.addEventListener('DOMContentLoaded', () => {
+      setDefaultMaterialExpiry();
       loadMaterials();
       loadStock();
       loadRequests();
