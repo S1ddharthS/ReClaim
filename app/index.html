@@ -912,7 +912,7 @@
     <div id="page-requests" class="page-content hidden">
       <div class="section-header">
         <h2>Material Requests</h2>
-        <p>Review incoming requests from buyers and approve stock reservations.</p>
+        <p>Review incoming buyer requests and approve stock reservations, or track and manage your submitted requests.</p>
       </div>
 
       <div class="tab-bar">
@@ -921,58 +921,10 @@
       </div>
 
       <!-- Incoming Requests -->
-      <div id="incomingRequests">
-        <div class="card" style="margin-bottom: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-            <div>
-              <span class="badge badge-verified">Request REQ-2026-00042</span>
-              <h3 style="font-size: 1.15rem; font-weight: 700; margin-top: 4px;">Galvanized Steel I-Beams (70 units requested)</h3>
-            </div>
-            <span class="badge badge-verified">Approved — On Hold</span>
-          </div>
-          <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 12px;">
-            <strong>Buyer:</strong> Coastal Secondary Infra Ltd.<br>
-            <strong>Project Use:</strong> Fabrication of community market awning structure.<br>
-            <strong>Needed by:</strong> 2026-11-15 • Pickup requested
-          </p>
-          <div style="background: var(--bg); padding: 12px; border-radius: 6px; font-size: 0.88rem; margin-bottom: 14px;">
-            <strong>Stock Adjustment:</strong> 70 units held on reservation. Available stock reduced from 100 to 30.
-          </div>
-          <div style="display: flex; gap: 8px;">
-            <button class="btn btn-sm btn-secondary" onclick="showNotification('Viewing request timeline...')">View Timeline</button>
-            <button class="btn btn-sm btn-primary" onclick="showPage('deliveries')">Schedule Delivery</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-            <div>
-              <span class="badge badge-pending">Request REQ-2026-00043</span>
-              <h3 style="font-size: 1.15rem; font-weight: 700; margin-top: 4px;">Treated Timber Formwork Planks (40 pieces requested)</h3>
-            </div>
-            <span class="badge badge-pending">Waiting for Your Approval</span>
-          </div>
-          <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 12px;">
-            <strong>Buyer:</strong> Karavali Eco Housing<br>
-            <strong>Project Use:</strong> Foundation staging for eco-friendly housing unit.<br>
-            <strong>Needed by:</strong> 2026-11-20 • Supplier delivery requested
-          </p>
-          <div style="display: flex; gap: 8px;">
-            <button class="btn btn-sm btn-success" onclick="approveRequest('REQ-2026-00043')">Approve Request</button>
-            <button class="btn btn-sm btn-danger" onclick="rejectRequest('REQ-2026-00043')">Decline Request</button>
-            <button class="btn btn-sm btn-secondary" onclick="showNotification('Opening message...')">Message Buyer</button>
-          </div>
-        </div>
-      </div>
+      <div id="incomingRequests"></div>
 
       <!-- Outgoing Requests -->
-      <div id="outgoingRequests" class="hidden">
-        <div class="empty-state">
-          <h3>No Outgoing Requests Yet</h3>
-          <p>Browse available materials and click 'Request Material' to start a reuse request.</p>
-          <button class="btn btn-primary" onclick="showPage('browse')">Browse Materials</button>
-        </div>
-      </div>
+      <div id="outgoingRequests" class="hidden"></div>
     </div>
 
     <!-- 6. DELIVERIES & TRANSFERS -->
@@ -982,50 +934,22 @@
         <p>Track pickups and drop-offs step-by-step from dispatch to confirmed receipt.</p>
       </div>
 
-      <div class="card" style="margin-bottom: 24px;">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
-          <div>
-            <span class="badge badge-info">Transfer TRF-2026-0012</span>
-            <h3 style="font-size: 1.2rem; font-weight: 700; margin-top: 4px;">70 units Galvanized Steel I-Beams</h3>
-            <p style="font-size: 0.88rem; color: var(--text-muted);">From: Apex Structural Works → To: Coastal Secondary Infra Ltd.</p>
-          </div>
-          <span class="badge badge-verified">On the Way (In Transit)</span>
-        </div>
+      <div id="activeDeliveryShowcase"></div>
 
-        <!-- Progress Steps -->
-        <div style="display: flex; justify-content: space-between; position: relative; margin: 30px 20px 40px;">
-          <div style="position: absolute; top: 14px; left: 0; right: 0; height: 3px; background: var(--border); z-index: 1;"></div>
-          <div style="position: absolute; top: 14px; left: 0; width: 66%; height: 3px; background: var(--primary); z-index: 1;"></div>
-
-          <div style="position: relative; z-index: 2; text-align: center; background: white; padding: 0 8px;">
-            <div style="width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: white; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">✓</div>
-            <div style="font-size: 0.82rem; font-weight: 600; margin-top: 4px;">Scheduled</div>
-            <div style="font-size: 0.75rem; color: var(--text-muted);">Nov 08, 10:00 AM</div>
-          </div>
-
-          <div style="position: relative; z-index: 2; text-align: center; background: white; padding: 0 8px;">
-            <div style="width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: white; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">✓</div>
-            <div style="font-size: 0.82rem; font-weight: 600; margin-top: 4px;">Picked Up</div>
-            <div style="font-size: 0.75rem; color: var(--text-muted);">Nov 08, 02:30 PM</div>
-          </div>
-
-          <div style="position: relative; z-index: 2; text-align: center; background: white; padding: 0 8px;">
-            <div style="width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: white; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">3</div>
-            <div style="font-size: 0.82rem; font-weight: 600; margin-top: 4px;">On the Way</div>
-            <div style="font-size: 0.75rem; color: var(--primary);">Current Step</div>
-          </div>
-
-          <div style="position: relative; z-index: 2; text-align: center; background: white; padding: 0 8px;">
-            <div style="width: 30px; height: 30px; border-radius: 50%; background: var(--border); color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">4</div>
-            <div style="font-size: 0.82rem; font-weight: 600; margin-top: 4px; color: var(--text-muted);">Delivered</div>
-            <div style="font-size: 0.75rem; color: var(--text-muted);">Expected Nov 09</div>
-          </div>
-        </div>
-
-        <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border); padding-top: 16px;">
-          <button class="btn btn-secondary" onclick="openMismatchModal()">Report Quantity Mismatch</button>
-          <button class="btn btn-primary" onclick="markDelivered()">Mark as Delivered</button>
-        </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Transfer / Tracking</th>
+              <th>Material</th>
+              <th>Quantity</th>
+              <th>Carrier & Route</th>
+              <th>Status & Notes</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="deliveriesTableBody"></tbody>
+        </table>
       </div>
     </div>
 
@@ -1516,16 +1440,16 @@
         </p>
         <div class="form-row">
           <div class="form-group">
-            <label>Expected Quantity</label>
-            <input type="number" value="70" disabled>
+            <label for="mismatchExpectedQty">Expected Quantity</label>
+            <input type="number" id="mismatchExpectedQty" value="40" disabled>
           </div>
           <div class="form-group">
-            <label>Actual Received *</label>
-            <input type="number" id="actualReceived" placeholder="e.g. 68" required>
+            <label for="actualReceived">Actual Received *</label>
+            <input type="number" id="actualReceived" min="0" placeholder="e.g. 38" required>
           </div>
         </div>
         <div class="form-group">
-          <label>Reason for Mismatch *</label>
+          <label for="mismatchReason">Reason for Mismatch *</label>
           <select id="mismatchReason" required>
             <option value="shortage">Shortage (Fewer pieces loaded)</option>
             <option value="damage">Damaged in Transit (Unusable)</option>
@@ -1534,8 +1458,8 @@
           </select>
         </div>
         <div class="form-group">
-          <label>Notes / Explanation</label>
-          <textarea rows="2" placeholder="Brief note explaining the difference..."></textarea>
+          <label for="mismatchNotes">Notes / Explanation</label>
+          <textarea id="mismatchNotes" rows="2" placeholder="Brief note explaining the difference..."></textarea>
         </div>
         <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
           <button type="button" class="btn btn-secondary" onclick="closeMismatchModal()">Cancel</button>
@@ -2012,29 +1936,74 @@
       }
     }
 
+    function getRequestBadgeClass(status) {
+      if (status === 'Approved') return 'badge-verified';
+      if (status === 'Declined' || status === 'Withdrawn') return 'badge-danger';
+      return 'badge-pending';
+    }
+
     function renderRequests() {
       const incomingDiv = document.getElementById('incomingRequests');
-      if (!incomingDiv) return;
+      const outgoingDiv = document.getElementById('outgoingRequests');
+      if (!incomingDiv || !outgoingDiv) return;
 
-      incomingDiv.innerHTML = appState.requests.map(r => `
-        <div class="card" style="margin-bottom: 14px;">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-            <span class="badge ${r.status === 'Approved' ? 'badge-verified' : r.status === 'Declined' ? 'badge-danger' : 'badge-pending'}">${r.status}</span>
-            <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Ref: ${r.id}</span>
-          </div>
-          <h4 style="font-size: 1.05rem; font-weight: 700;">${r.requestedQty} ${r.unit} of ${r.materialTitle}</h4>
-          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 8px;">Requested by: <strong>${r.buyerOrg}</strong> • Needed by: ${r.neededBy}</p>
-          <p style="font-size: 0.88rem; background: var(--bg); padding: 8px 12px; border-radius: 6px; margin-bottom: 12px;"><strong>Planned Use:</strong> ${r.plannedReuse}</p>
-          ${r.status === 'Waiting for Approval' ? `
-            <div style="display: flex; gap: 8px;">
-              <button class="btn btn-sm btn-primary" onclick="approveRequest('${r.id}')">Approve Request</button>
-              <button class="btn btn-sm btn-secondary" onclick="rejectRequest('${r.id}')">Decline</button>
+      if (!appState.requests.length) {
+        incomingDiv.innerHTML = `<div class="empty-state"><h3>Nothing Here Yet</h3><p>No incoming material requests yet.</p></div>`;
+      } else {
+        incomingDiv.innerHTML = appState.requests.map(r => `
+          <div class="card" style="margin-bottom: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+              <span class="badge ${getRequestBadgeClass(r.status)}">${escapeHtml(r.status)}</span>
+              <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Ref: ${escapeHtml(r.id)} • ${escapeHtml(r.materialId)}</span>
             </div>
-          ` : `
-            <span style="font-size: 0.85rem; font-weight: 600; color: ${r.status === 'Approved' ? 'var(--success)' : 'var(--danger)'};">Request ${r.status}</span>
-          `}
-        </div>
-      `).join('');
+            <h4 style="font-size: 1.05rem; font-weight: 700;">${r.requestedQty} ${escapeHtml(r.unit)} of ${escapeHtml(r.materialTitle)}</h4>
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 8px;">Buyer: <strong>${escapeHtml(r.buyerOrg)}</strong> • Needed by: ${escapeHtml(r.neededBy)} • Mode: ${r.deliveryType === 'delivery' ? 'Supplier Delivery' : 'Buyer Pickup'}</p>
+            <p style="font-size: 0.88rem; background: var(--bg); padding: 8px 12px; border-radius: 6px; margin-bottom: 12px;"><strong>Planned Use:</strong> ${escapeHtml(r.plannedReuse)}</p>
+            ${r.status === 'Waiting for Approval' ? `
+              <div style="display: flex; gap: 8px;">
+                <button class="btn btn-sm btn-primary" onclick="approveRequest('${escapeHtml(r.id)}')">Approve Request</button>
+                <button class="btn btn-sm btn-danger" onclick="rejectRequest('${escapeHtml(r.id)}')">Decline</button>
+              </div>
+            ` : r.status === 'Approved' ? `
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 0.85rem; font-weight: 600; color: var(--success);">✓ Reserved & Delivery Scheduled</span>
+                <button class="btn btn-sm btn-secondary" onclick="showPage('deliveries')">Track Delivery</button>
+              </div>
+            ` : `
+              <span style="font-size: 0.85rem; font-weight: 600; color: var(--danger);">Request ${escapeHtml(r.status)}${r.decisionReason ? ` — ${escapeHtml(r.decisionReason)}` : ''}</span>
+            `}
+          </div>
+        `).join('');
+      }
+
+      if (!appState.requests.length) {
+        outgoingDiv.innerHTML = `
+          <div class="empty-state">
+            <h3>No Outgoing Requests Yet</h3>
+            <p>Browse available materials and click 'Request Material' to start a reuse request.</p>
+            <button class="btn btn-primary" onclick="showPage('browse')">Browse Materials</button>
+          </div>`;
+      } else {
+        outgoingDiv.innerHTML = appState.requests.map(r => `
+          <div class="card" style="margin-bottom: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+              <span class="badge ${getRequestBadgeClass(r.status)}">${escapeHtml(r.status)}</span>
+              <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">${escapeHtml(r.id)}</span>
+            </div>
+            <h4 style="font-size: 1.05rem; font-weight: 700;">${r.requestedQty} ${escapeHtml(r.unit)} of ${escapeHtml(r.materialTitle)}</h4>
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 10px;">Organization: <strong>${escapeHtml(r.buyerOrg)}</strong> • Needed by: ${escapeHtml(r.neededBy)}</p>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              ${r.status === 'Waiting for Approval' ? `
+                <button class="btn btn-sm btn-secondary" onclick="withdrawRequest('${escapeHtml(r.id)}')">Withdraw Request</button>
+              ` : r.status === 'Approved' ? `
+                <button class="btn btn-sm btn-primary" onclick="showPage('deliveries')">View Transfer Status</button>
+              ` : `
+                <span style="font-size: 0.85rem; color: var(--text-muted);">Closed (${escapeHtml(r.status)})</span>
+              `}
+            </div>
+          </div>
+        `).join('');
+      }
     }
 
     function switchRequestTab(tab) {
@@ -2052,6 +2021,8 @@
           showNotification(data.message || `Request ${reqId} approved!`);
           loadRequests();
           loadStock();
+          loadMaterials();
+          loadDeliveries();
         } else {
           showNotification(data.error || 'Approval failed.');
         }
@@ -2062,35 +2033,125 @@
 
     async function rejectRequest(reqId) {
       try {
-        const res = await fetch(`/api/requests/${reqId}/reject`, { method: 'POST' });
+        const res = await fetch(`/api/requests/${reqId}/reject`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason: 'Schedule or stock allocation conflict' })
+        });
         const data = await res.json();
-        showNotification(`Request ${reqId} declined.`);
-        loadRequests();
+        if (data.success) {
+          showNotification(`Request ${reqId} declined.`);
+          loadRequests();
+        } else {
+          showNotification(data.error || 'Could not decline request.');
+        }
       } catch (err) {
         showNotification('Error declining request.');
       }
     }
 
+    async function withdrawRequest(reqId) {
+      try {
+        const res = await fetch(`/api/requests/${reqId}/withdraw`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          showNotification(`Request ${reqId} withdrawn.`);
+          loadRequests();
+        } else {
+          showNotification(data.error || 'Could not withdraw request.');
+        }
+      } catch (err) {
+        showNotification('Error withdrawing request.');
+      }
+    }
+
     // --- DELIVERIES API INTEGRATION ---
+    function getStepProgressPercent(status) {
+      if (status === 'Scheduled') return 12;
+      if (status === 'Picked Up') return 42;
+      if (status === 'In Transit') return 72;
+      return 100;
+    }
+
+    function getNextDeliveryStage(status) {
+      if (status === 'Scheduled') return 'Picked Up';
+      if (status === 'Picked Up') return 'In Transit';
+      return null;
+    }
+
     async function loadDeliveries() {
       try {
         const res = await fetch('/api/deliveries');
         const data = await res.json();
         appState.deliveries = data.deliveries || [];
-        const tbody = document.querySelector('#page-deliveries tbody');
+
+        const showcase = document.getElementById('activeDeliveryShowcase');
+        const active = appState.deliveries.filter(d => d.status !== 'Delivered');
+        if (showcase) {
+          if (!active.length) {
+            showcase.innerHTML = '';
+          } else {
+            showcase.innerHTML = active.slice(0, 2).map(d => {
+              const pct = getStepProgressPercent(d.status);
+              const nextStage = getNextDeliveryStage(d.status);
+              const stages = ['Scheduled', 'Picked Up', 'In Transit', 'Delivered'];
+              const currentIdx = stages.indexOf(d.status);
+              return `
+                <div class="card" style="margin-bottom: 20px;">
+                  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+                    <div>
+                      <span class="badge badge-info">${escapeHtml(d.id)} • ${escapeHtml(d.trackingCode)}</span>
+                      <h3 style="font-size: 1.15rem; font-weight: 700; margin-top: 6px;">${d.quantity} ${escapeHtml(d.unit)} ${escapeHtml(d.materialTitle)}</h3>
+                      <p style="font-size: 0.88rem; color: var(--text-muted);">From: ${escapeHtml(d.supplier || 'Supplier')} → To: ${escapeHtml(d.destination)} (${escapeHtml(d.carrier)})</p>
+                    </div>
+                    <span class="badge badge-pending">${escapeHtml(d.status)}</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; position: relative; margin: 22px 14px 28px;">
+                    <div style="position: absolute; top: 14px; left: 0; right: 0; height: 3px; background: var(--border); z-index: 1;"></div>
+                    <div style="position: absolute; top: 14px; left: 0; width: ${pct}%; height: 3px; background: var(--primary); z-index: 1;"></div>
+                    ${stages.map((label, idx) => {
+                      const done = idx < currentIdx;
+                      const current = idx === currentIdx;
+                      const bg = done || current ? 'var(--primary)' : 'var(--border)';
+                      const fg = done || current ? 'white' : 'var(--text-muted)';
+                      return `
+                        <div style="position: relative; z-index: 2; text-align: center; background: white; padding: 0 8px;">
+                          <div style="width: 30px; height: 30px; border-radius: 50%; background: ${bg}; color: ${fg}; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">${done ? '✓' : idx + 1}</div>
+                          <div style="font-size: 0.82rem; font-weight: 600; margin-top: 4px; color: ${current ? 'var(--primary-dark)' : 'var(--text)'};">${label}</div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                  <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border); padding-top: 14px; flex-wrap: wrap;">
+                    ${nextStage ? `<button class="btn btn-sm btn-secondary" onclick="advanceDeliveryStage('${escapeHtml(d.id)}', '${nextStage}')">Mark ${nextStage}</button>` : ''}
+                    <button class="btn btn-sm btn-secondary" onclick="openMismatchModal('${escapeHtml(d.id)}')">Report Quantity Mismatch</button>
+                    <button class="btn btn-sm btn-primary" onclick="markDelivered('${escapeHtml(d.id)}')">Confirm Delivery</button>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+        }
+
+        const tbody = document.getElementById('deliveriesTableBody');
         if (!tbody) return;
 
         tbody.innerHTML = appState.deliveries.map(d => `
           <tr>
-            <td><strong>${d.id}</strong><br><span style="font-size: 0.78rem; color: var(--text-muted);">Ref: ${d.trackingCode}</span></td>
-            <td>${d.materialTitle}</td>
-            <td><strong>${d.quantity} ${d.unit}</strong></td>
-            <td>${d.carrier}</td>
-            <td><span class="badge ${d.status === 'Delivered' ? 'badge-verified' : 'badge-pending'}">${d.status}</span></td>
+            <td><strong>${escapeHtml(d.id)}</strong><br><span style="font-size: 0.78rem; color: var(--text-muted);">Ref: ${escapeHtml(d.trackingCode)}</span></td>
+            <td>${escapeHtml(d.materialTitle)}</td>
+            <td><strong>${d.quantity} ${escapeHtml(d.unit)}</strong></td>
+            <td>${escapeHtml(d.carrier)}<br><span style="font-size: 0.78rem; color: var(--text-muted);">→ ${escapeHtml(d.destination)}</span></td>
+            <td>
+              <span class="badge ${d.status === 'Delivered' ? 'badge-verified' : 'badge-pending'}">${escapeHtml(d.status)}</span><br>
+              <span style="font-size: 0.78rem; color: var(--text-muted);">${escapeHtml(d.notes || '')}</span>
+            </td>
             <td>
               ${d.status !== 'Delivered' ? `
-                <button class="btn btn-sm btn-primary" onclick="markDelivered('${d.id}')">Confirm Delivery</button>
-                <button class="btn btn-sm btn-secondary" onclick="openMismatchModal('${d.id}')">Report Mismatch</button>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  <button class="btn btn-sm btn-primary" onclick="markDelivered('${escapeHtml(d.id)}')">Confirm Delivery</button>
+                  <button class="btn btn-sm btn-secondary" onclick="openMismatchModal('${escapeHtml(d.id)}')">Report Mismatch</button>
+                </div>
               ` : `
                 <span style="font-size: 0.85rem; color: var(--success); font-weight: 600;">✓ Completed</span>
               `}
@@ -2102,9 +2163,36 @@
       }
     }
 
+    async function advanceDeliveryStage(delId, nextStatus) {
+      try {
+        const res = await fetch(`/api/deliveries/${delId}/status`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: nextStatus })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showNotification(`${delId} updated to "${nextStatus}".`);
+          loadDeliveries();
+        } else {
+          showNotification(data.error || 'Could not update delivery stage.');
+        }
+      } catch (err) {
+        showNotification('Error updating delivery stage.');
+      }
+    }
+
     let activeMismatchDelId = null;
     function openMismatchModal(delId) {
-      activeMismatchDelId = delId;
+      const target = appState.deliveries.find(d => d.id === delId) || appState.deliveries.find(d => d.status !== 'Delivered');
+      if (!target) {
+        showNotification('No active delivery available for mismatch reporting.');
+        return;
+      }
+      activeMismatchDelId = target.id;
+      document.getElementById('mismatchExpectedQty').value = target.quantity;
+      document.getElementById('actualReceived').value = Math.max(0, target.quantity - 2);
+      document.getElementById('mismatchNotes').value = '';
       document.getElementById('mismatchModal').classList.remove('hidden');
     }
     function closeMismatchModal() {
@@ -2113,33 +2201,46 @@
 
     async function submitMismatch(event) {
       event.preventDefault();
+      if (!activeMismatchDelId) return;
       const received = document.getElementById('actualReceived').value;
       const reason = document.getElementById('mismatchReason').value;
+      const notes = document.getElementById('mismatchNotes').value;
 
       try {
-        const res = await fetch(`/api/deliveries/${activeMismatchDelId || 'DEL-2026-0002'}/mismatch`, {
+        const res = await fetch(`/api/deliveries/${activeMismatchDelId}/mismatch`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ receivedQty: received, reason })
+          body: JSON.stringify({ receivedQty: Number(received), reason, notes })
         });
         const data = await res.json();
         closeMismatchModal();
-        showNotification(`Mismatch resolved: recorded ${received} units received. Stock reconciled atomically.`);
-        loadDeliveries();
-        loadStock();
+        if (data.success) {
+          showNotification(`Mismatch resolved for ${activeMismatchDelId}: recorded ${received} units received. Stock reconciled atomically.`);
+          loadDeliveries();
+          loadStock();
+          loadImpact();
+        } else {
+          showNotification(data.error || 'Error resolving mismatch.');
+        }
       } catch (err) {
         showNotification('Error resolving mismatch.');
       }
     }
 
     async function markDelivered(delId) {
+      const target = appState.deliveries.find(d => d.id === delId) || appState.deliveries.find(d => d.status !== 'Delivered');
+      if (!target) return;
       try {
-        const res = await fetch(`/api/deliveries/${delId || 'DEL-2026-0002'}/confirm`, { method: 'POST' });
+        const res = await fetch(`/api/deliveries/${target.id}/confirm`, { method: 'POST' });
         const data = await res.json();
-        showNotification('Delivery confirmed! Units moved from Reserved to Delivered.');
-        loadDeliveries();
-        loadStock();
-        loadImpact();
+        if (data.success) {
+          showNotification(`Delivery ${target.id} confirmed! Units moved from Reserved to Delivered.`);
+          loadDeliveries();
+          loadStock();
+          loadImpact();
+        } else {
+          showNotification(data.error || 'Could not confirm delivery.');
+        }
       } catch (err) {
         showNotification('Error confirming delivery.');
       }
