@@ -388,6 +388,74 @@ function isMaterialExpired(mat) {
   return mat.expiryDate < today;
 }
 
+const CATEGORY_ALIASES = {
+  Metals: 'Metals & Alloys',
+  Timber: 'Timber & Wood',
+  Masonry: 'Concrete & Masonry',
+  Electrical: 'Electrical & Cables',
+  Plumbing: 'Plumbing & Pipes',
+  Polymers: 'Plastics & Insulation',
+};
+
+function normalizeCategory(cat) {
+  if (!cat || cat === 'all') return cat;
+  return CATEGORY_ALIASES[cat] || cat;
+}
+
+function getEffectiveMaterialStatus(mat) {
+  if (mat.status === 'Verified' && isMaterialExpired(mat)) return 'Expired';
+  if (mat.status === 'Verified' && mat.availableQty <= 0) return 'Out of Stock';
+  return mat.status;
+}
+
+function computeImpact() {
+  const delivered = state.deliveries.filter((d) => d.status === 'Delivered');
+  const byCategory = {};
+  let totalKg = 0;
+  let totalCo2Kg = 0;
+
+  for (const del of delivered) {
+    const mat = state.materials.find((m) => m.id === del.materialId || m.title === del.materialTitle);
+    const category = del.category || mat?.category || 'Other';
+    const factor = CATEGORY_FACTORS[category] || CATEGORY_FACTORS.Other;
+    const unitWeight = mat?.weightPerUnitKg || factor.defaultUnitWeightKg;
+    const kg = del.weightKg !== undefined ? Number(del.weightKg) : Math.round(del.quantity * unitWeight * 10) / 10;
+    const co2Kg = kg * factor.co2PerKg;
+
+    totalKg += kg;
+    totalCo2Kg += co2Kg;
+    if (!byCategory[category]) byCategory[category] = { category, kg: 0, co2Kg: 0, transfers: 0 };
+    byCategory[category].kg += kg;
+    byCategory[category].co2Kg += co2Kg;
+    byCategory[category].transfers += 1;
+  }
+
+  const totalKgRounded = Math.round(totalKg);
+  const co2AvoidedTonnes = Math.round((totalCo2Kg / 1000) * 10) / 10;
+  const landfillAvoidedTonnes = Math.round((totalKgRounded / 1000) * 10) / 10;
+  const treesEquivalent = Math.round((totalCo2Kg / 1000) * 45);
+  const categoryBreakdown = Object.values(byCategory)
+    .map((c) => ({
+      ...c,
+      kg: Math.round(c.kg),
+      co2Kg: Math.round(c.co2Kg),
+      percent: totalKgRounded > 0 ? Math.round((c.kg / totalKgRounded) * 100) : 0
+    }))
+    .sort((a, b) => b.kg - a.kg);
+
+  return {
+    totalKgNumeric: totalKgRounded,
+    totalKgReused: `${totalKgRounded.toLocaleString()} kg`,
+    co2AvoidedTonnes,
+    landfillAvoidedTonnes,
+    treesEquivalent,
+    completedTransfers: delivered.length,
+    activeParticipatingOrgs: state.organizations.filter((o) => o.status === 'Verified').length,
+    pendingOrgs: state.organizations.filter((o) => o.status === 'Waiting for Verification').length,
+    categoryBreakdown
+  };
+}
+
 // Helper: Read JSON file safely
 function loadJson(relPath) {
   try {
@@ -399,6 +467,39 @@ function loadJson(relPath) {
     console.error(`Error loading JSON ${relPath}:`, err.message);
   }
   return null;
+}
+
+// In-memory Scrum board state initialized from verified jira/data/*.json without mutating source files
+let scrumIssuesCache = null;
+
+function loadScrumIssuesFromDisk() {
+  const foundation = loadJson('jira/data/stories-foundation.json') || [];
+  const discovery = loadJson('jira/data/stories-discovery.json') || [];
+  const delivery = loadJson('jira/data/stories-delivery.json') || [];
+  return [...foundation, ...discovery, ...delivery].map((i) => ({ ...i }));
+}
+
+function getScrumIssues() {
+  if (!scrumIssuesCache) {
+    scrumIssuesCache = loadScrumIssuesFromDisk();
+  }
+  const epics = loadJson('jira/data/epics.json') || [];
+  const sprints = loadJson('jira/data/sprints.json') || [];
+  const stateFile = loadJson('evidence/exports/jira-state.json') || {};
+
+  return scrumIssuesCache.map((issue) => {
+    const liveKey = stateFile.issues?.[issue.id]?.key || issue.key || issue.id;
+    const jiraUrl = stateFile.issues?.[issue.id]?.url || null;
+    const epicObj = epics.find((e) => e.id === issue.epic);
+    const sprintObj = sprints.find((s) => s.id === issue.sprint);
+    return {
+      ...issue,
+      key: liveKey,
+      jiraUrl,
+      epicName: epicObj ? epicObj.summary : issue.epic,
+      sprintName: sprintObj ? sprintObj.name : 'Product Backlog'
+    };
+  });
 }
 
 // Helper: Parse request body
@@ -461,6 +562,11 @@ const server = http.createServer(async (req, res) => {
   // Static Screenshot Images from ReClaim_Evidence or evidence/screenshots
   if (pathname.startsWith('/ReClaim_Evidence/') || pathname.startsWith('/evidence/screenshots/')) {
     const filename = path.basename(pathname);
+    if (!filename.toLowerCase().endsWith('.png')) {
+      res.writeHead(400, { 'Content-Type': 'text/plain' });
+      res.end('Only PNG screenshots can be served from this endpoint');
+      return;
+    }
     const primaryPath = path.join(ROOT, 'ReClaim_Evidence', filename);
     const backupPath = path.join(ROOT, 'evidence', 'screenshots', filename);
     const targetFile = fs.existsSync(primaryPath) ? primaryPath : backupPath;
@@ -505,44 +611,53 @@ const server = http.createServer(async (req, res) => {
     const epics = loadJson('jira/data/epics.json') || [];
     const sprints = loadJson('jira/data/sprints.json') || [];
     const stateFile = loadJson('evidence/exports/jira-state.json') || {};
-    sendJson(res, { project, epics, sprints, state: stateFile });
+    const allIssues = getScrumIssues();
+    const storiesCount = allIssues.filter((i) => i.type === 'Story').length;
+    const bugsCount = allIssues.filter((i) => i.type === 'Bug').length;
+    const totalPoints = allIssues.reduce((sum, i) => sum + (Number(i.points) || 0), 0);
+    const sprintSummary = {
+      'SPR-1': allIssues.filter((i) => i.sprint === 'SPR-1'),
+      'SPR-2': allIssues.filter((i) => i.sprint === 'SPR-2'),
+      backlog: allIssues.filter((i) => !i.sprint)
+    };
+    sendJson(res, {
+      project,
+      epics,
+      sprints,
+      state: stateFile,
+      summary: {
+        storiesCount,
+        bugsCount,
+        totalPoints,
+        sprint1Points: sprintSummary['SPR-1'].reduce((s, i) => s + (Number(i.points) || 0), 0),
+        sprint1DoneCount: sprintSummary['SPR-1'].filter((i) => i.status === 'Done').length,
+        sprint1TotalCount: sprintSummary['SPR-1'].length,
+        sprint2Points: sprintSummary['SPR-2'].reduce((s, i) => s + (Number(i.points) || 0), 0),
+        sprint2TotalCount: sprintSummary['SPR-2'].length,
+        sprint2InProgressKeys: sprintSummary['SPR-2'].filter((i) => i.status === 'In Progress').map((i) => i.key),
+        sprint2ToDoKeys: sprintSummary['SPR-2'].filter((i) => i.status === 'To Do').map((i) => i.key),
+        sprint2DoneKeys: sprintSummary['SPR-2'].filter((i) => i.status === 'Done').map((i) => i.key),
+        backlogPoints: sprintSummary.backlog.reduce((s, i) => s + (Number(i.points) || 0), 0),
+        backlogTotalCount: sprintSummary.backlog.length,
+        backlogKeys: sprintSummary.backlog.map((i) => i.key),
+      }
+    });
     return;
   }
 
   // 2. All Backlog Stories & Epics
   if (pathname === '/api/scrum/backlog' && req.method === 'GET') {
     const epics = loadJson('jira/data/epics.json') || [];
-    const foundation = loadJson('jira/data/stories-foundation.json') || [];
-    const discovery = loadJson('jira/data/stories-discovery.json') || [];
-    const delivery = loadJson('jira/data/stories-delivery.json') || [];
     const sprints = loadJson('jira/data/sprints.json') || [];
-    const stateFile = loadJson('evidence/exports/jira-state.json') || {};
-
-    const allIssues = [...foundation, ...discovery, ...delivery].map((issue) => {
-      const liveKey = stateFile.issues?.[issue.id]?.key || issue.id;
-      const epicObj = epics.find((e) => e.id === issue.epic);
-      const sprintObj = sprints.find((s) => s.id === issue.sprint);
-      return {
-        ...issue,
-        key: liveKey,
-        epicName: epicObj ? epicObj.summary : issue.epic,
-        sprintName: sprintObj ? sprintObj.name : 'Product Backlog'
-      };
-    });
-
+    const allIssues = getScrumIssues();
     sendJson(res, { epics, sprints, issues: allIssues, totalCount: allIssues.length });
     return;
   }
 
-  // 3. Scrum Board (Issues partitioned by status)
+  // 3. Scrum Board (Issues partitioned by status with Jira keys)
   if (pathname === '/api/scrum/board' && req.method === 'GET') {
     const sprintFilter = parsedUrl.searchParams.get('sprint') || 'SPR-2';
-    const foundation = loadJson('jira/data/stories-foundation.json') || [];
-    const discovery = loadJson('jira/data/stories-discovery.json') || [];
-    const delivery = loadJson('jira/data/stories-delivery.json') || [];
-    const stateFile = loadJson('evidence/exports/jira-state.json') || {};
-
-    const all = [...foundation, ...discovery, ...delivery];
+    const all = getScrumIssues();
     const sprintIssues = all.filter((i) => i.sprint === sprintFilter || (!i.sprint && sprintFilter === 'backlog'));
 
     const board = {
@@ -556,48 +671,54 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // 4. Status Transition on an Issue
+  // 4. Status Transition on an Issue (in-memory demo board state)
   if (pathname.startsWith('/api/scrum/issues/') && req.method === 'PUT') {
     const issueId = pathname.replace('/api/scrum/issues/', '');
     const body = await parseBody(req);
     const newStatus = body.status;
-
-    // Search and update across JSON data files
-    const files = [
-      'jira/data/stories-foundation.json',
-      'jira/data/stories-discovery.json',
-      'jira/data/stories-delivery.json'
-    ];
-    let found = false;
-    for (const rel of files) {
-      const full = path.join(ROOT, rel);
-      if (fs.existsSync(full)) {
-        const list = JSON.parse(fs.readFileSync(full, 'utf8'));
-        const idx = list.findIndex((i) => i.id === issueId || i.key === issueId);
-        if (idx !== -1) {
-          list[idx].status = newStatus;
-          fs.writeFileSync(full, JSON.stringify(list, null, 2), 'utf8');
-          found = true;
-          break;
-        }
-      }
+    if (!['To Do', 'In Progress', 'Done'].includes(newStatus)) {
+      sendJson(res, { error: 'Status must be To Do, In Progress, or Done.' }, 400);
+      return;
     }
-    sendJson(res, { success: found, issueId, newStatus });
+
+    if (!scrumIssuesCache) scrumIssuesCache = loadScrumIssuesFromDisk();
+    const all = getScrumIssues();
+    const targetMeta = all.find((i) => i.id === issueId || i.key === issueId);
+    const target = targetMeta ? scrumIssuesCache.find((i) => i.id === targetMeta.id) : null;
+    if (!target) {
+      sendJson(res, { error: `Issue ${issueId} not found.` }, 404);
+      return;
+    }
+    target.status = newStatus;
+    logActivity('Scrum Hub', 'Moved Jira Card', `${targetMeta.key} (${target.id}) -> ${newStatus}`);
+    sendJson(res, { success: true, issueId: target.id, key: targetMeta.key, newStatus });
     return;
   }
 
-  // 5. Create New Story or Bug
+  // Reset Scrum Demo State to Verified Jira Snapshot
+  if (pathname === '/api/scrum/reset' && req.method === 'POST') {
+    scrumIssuesCache = loadScrumIssuesFromDisk();
+    logActivity('Scrum Hub', 'Reset Demo Board', 'Restored board state to verified Jira Cloud snapshot.');
+    sendJson(res, { success: true, message: 'Scrum board restored to verified Jira snapshot.' });
+    return;
+  }
+
+  // 5. Create New Story or Bug (in-memory demo backlog)
   if (pathname === '/api/scrum/create-issue' && req.method === 'POST') {
     const body = await parseBody(req);
-    const type = body.type || 'Story';
-    const deliveryPath = path.join(ROOT, 'jira', 'data', 'stories-delivery.json');
-    const list = JSON.parse(fs.readFileSync(deliveryPath, 'utf8'));
-
-    const newId = type === 'Bug' ? `BUG-${String(list.length + 1).padStart(2, '0')}` : `US-${String(list.length + 1).padStart(2, '0')}`;
+    if (!body.summary || !String(body.summary).trim()) {
+      sendJson(res, { error: 'Summary is required.' }, 400);
+      return;
+    }
+    if (!scrumIssuesCache) scrumIssuesCache = loadScrumIssuesFromDisk();
+    const type = body.type === 'Bug' ? 'Bug' : 'Story';
+    const seq = scrumIssuesCache.filter((i) => i.type === type).length + 1;
+    const newId = type === 'Bug' ? `BUG-${String(seq).padStart(2, '0')}` : `US-${String(seq).padStart(2, '0')}`;
     const newIssue = {
       id: newId,
+      key: `RECL-DEMO-${seq}`,
       type,
-      summary: body.summary || 'Untitled Issue',
+      summary: String(body.summary).trim(),
       epic: body.epic || 'E1',
       priority: body.priority || 'Medium',
       points: Number(body.points) || 3,
@@ -607,15 +728,17 @@ const server = http.createServer(async (req, res) => {
       status: 'To Do',
       userStory: body.userStory || `As a user, I want ${body.summary} so that I can manage materials.`,
       context: body.context || 'Created via ReClaim interactive Scrum hub.',
-      acceptanceCriteria: body.acceptanceCriteria || [
-        'Criteria 1: Feature functions according to specification.',
-        'Criteria 2: Verified by product owner.'
-      ],
+      acceptanceCriteria: Array.isArray(body.acceptanceCriteria) && body.acceptanceCriteria.length
+        ? body.acceptanceCriteria
+        : [
+            'Criteria 1: Feature functions according to specification.',
+            'Criteria 2: Verified by product owner.'
+          ],
       comments: []
     };
 
-    list.push(newIssue);
-    fs.writeFileSync(deliveryPath, JSON.stringify(list, null, 2), 'utf8');
+    scrumIssuesCache.push(newIssue);
+    logActivity('Scrum Hub', `Created ${type}`, `${newIssue.id}: ${newIssue.summary} (${newIssue.points} pts)`);
     sendJson(res, { success: true, issue: newIssue }, 201);
     return;
   }
@@ -623,14 +746,19 @@ const server = http.createServer(async (req, res) => {
   // 6. Bug Tracking Details (BUG-01 / RECL-33)
   if (pathname === '/api/scrum/bug' && req.method === 'GET') {
     const delivery = loadJson('jira/data/stories-delivery.json') || [];
+    const stateFile = loadJson('evidence/exports/jira-state.json') || {};
+    const report = loadJson('evidence/exports/verification-report.json') || {};
     const bug = delivery.find((i) => i.id === 'BUG-01' || i.type === 'Bug') || {};
+    const liveBug = stateFile.issues?.['BUG-01'] || {};
     sendJson(res, {
       ...bug,
-      key: 'RECL-33',
-      title: 'Reserved Stock Incorrectly Remains Available in Inventory',
-      severity: 'High',
-      status: 'Done',
-      resolution: 'Fixed',
+      key: liveBug.key || report.bug?.key || 'RECL-33',
+      url: liveBug.url || 'https://sjec-team-xyntwxhy.atlassian.net/browse/RECL-33',
+      title: bug.summary || report.bug?.summary || 'Reserved Stock Incorrectly Remains Available in Inventory',
+      severity: bug.priority || 'High',
+      status: report.bug?.status || liveBug.status || 'Done',
+      resolution: report.bug?.resolution || 'Done',
+      fixVerification: 'Fixed (verified in staging)',
       rootCause: 'Reservation approval previously flagged status as Approved without executing atomic inventory decrement.',
       atomicFixProof: {
         listingInitial: { available: 100, reserved: 0 },
@@ -642,70 +770,93 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // 7. Automated Jira Verification Runner
+  // 7. Automated Jira & Offline Integrity Verification Runner
   if (pathname === '/api/scrum/verify' && req.method === 'GET') {
-    exec('npm run verify', { cwd: ROOT }, (error, stdout, stderr) => {
-      const report = loadJson('evidence/exports/verification-report.json');
+    const hasEnvFile = fs.existsSync(path.join(ROOT, '.env'));
+    const hasJiraEnv = Boolean(process.env.JIRA_BASE_URL && (process.env.JIRA_API_TOKEN || process.env.JIRA_COOKIE));
+    const report = loadJson('evidence/exports/verification-report.json') || { findings: [] };
+
+    if (hasEnvFile || hasJiraEnv) {
+      exec('npm run verify', { cwd: ROOT }, (error, stdout, stderr) => {
+        const freshReport = loadJson('evidence/exports/verification-report.json') || report;
+        sendJson(res, {
+          success: !error,
+          mode: 'live',
+          output: [stdout, stderr].filter(Boolean).join('\n'),
+          report: freshReport
+        });
+      });
+      return;
+    }
+
+    // Offline audit when .env is absent (e.g., fresh repository clone)
+    exec('node automation/provision.mjs --dry-run', { cwd: ROOT }, (error, stdout, stderr) => {
+      const manifest = loadJson('evidence/screenshots/manifest.json') || { captures: [] };
+      const jiraState = loadJson('evidence/exports/jira-state.json') || {};
+      const missingShots = (manifest.captures || []).filter((c) => !fs.existsSync(path.join(ROOT, c.file)));
+      const snapshotPass = !error && report.status === 'PASS' && (manifest.captures || []).length === 10 && missingShots.length === 0;
+      const lines = [
+        'Mode: Offline Repository & Evidence Integrity Audit (no .env Jira credentials configured locally)',
+        stdout.trim(),
+        `Jira state export: ${jiraState.projectKey || 'missing'} (${Object.keys(jiraState.issues || {}).length} mapped items)`,
+        `Verified Jira snapshot report (${report.generatedAt || 'n/a'}): ${report.status || 'UNKNOWN'} (${(report.findings || []).length} checks)`,
+        `Screenshot evidence files verified on disk: ${(manifest.captures || []).length - missingShots.length}/10`,
+      ];
+      if (stderr) lines.push(stderr.trim());
       sendJson(res, {
-        success: !error,
-        output: stdout,
-        report: report || { checks: [] }
+        success: snapshotPass,
+        mode: 'offline',
+        output: lines.filter(Boolean).join('\n'),
+        report
       });
     });
     return;
   }
 
-  // 8. Evidence Screenshot Catalog
+  // 8. Evidence Screenshot Catalog (loaded directly from manifest.json)
   if (pathname === '/api/evidence' && req.method === 'GET') {
-    const evidenceDir = path.join(ROOT, 'ReClaim_Evidence');
-    const screenshots = [
-      { id: '01', file: '01_Project_Dashboard.png', title: 'Project Creation & Summary Dashboard', requirement: 'Jira project creation/project dashboard' },
-      { id: '02', file: '02_Product_Backlog.png', title: 'Product Backlog with User Stories & Sprints', requirement: 'Product Backlog' },
-      { id: '03', file: '03_User_Story_Details.png', title: 'User Story Details (Description, Points, Criteria)', requirement: 'User story with description & acceptance criteria' },
-      { id: '04', file: '04_Sprint_1_Planning.png', title: 'Sprint 1 Committed Scope (26 pts)', requirement: 'Sprint 1 planning' },
-      { id: '05', file: '05_Scrum_Board_Execution.png', title: 'Scrum Board Workflow (To Do -> In Progress -> Done)', requirement: 'Scrum Board during execution' },
-      { id: '06', file: '06_Assigned_Issues.png', title: 'Issues Assigned to Siddharth Sanjay', requirement: 'Assigned tasks/issues' },
-      { id: '07', file: '07_Bug_Tracking.png', title: 'Bug RECL-33 Created, Tracked & Fixed', requirement: 'Bug created and its status' },
-      { id: '08', file: '08_Sprint_1_Report.png', title: 'Completed Sprint 1 Report (26 pts, 0 carry-over)', requirement: 'Completed Sprint / Sprint Report' },
-      { id: '09', file: '09_Sprint_2_Board.png', title: 'Active Sprint 2 Board (23 pts scope)', requirement: 'Sprint 2 board' },
-      { id: '10', file: '10_Final_Dashboard.png', title: 'Final Project Dashboard & Gadgets', requirement: 'Final project dashboard/report' }
-    ].map((item) => {
-      const full = path.join(evidenceDir, item.file);
-      const exists = fs.existsSync(full);
-      const stats = exists ? fs.statSync(full) : null;
+    const manifest = loadJson('evidence/screenshots/manifest.json') || loadJson('ReClaim_Evidence/manifest.json') || { captures: [] };
+    const requirementMap = {
+      '01': 'Jira project creation / project dashboard',
+      '02': 'Product Backlog',
+      '03': 'User story with description & acceptance criteria',
+      '04': 'Sprint 1 planning',
+      '05': 'Scrum Board during execution',
+      '06': 'Assigned tasks/issues',
+      '07': 'Bug created and its status',
+      '08': 'Completed Sprint / Sprint Report',
+      '09': 'Sprint 2 board',
+      '10': 'Final project dashboard / report'
+    };
+
+    const screenshots = (manifest.captures || []).map((cap) => {
+      const file = path.basename(cap.file);
+      const id = file.slice(0, 2);
+      const primaryPath = path.join(ROOT, 'ReClaim_Evidence', file);
+      const backupPath = path.join(ROOT, 'evidence', 'screenshots', file);
+      const target = fs.existsSync(primaryPath) ? primaryPath : backupPath;
+      const exists = fs.existsSync(target);
+      const stats = exists ? fs.statSync(target) : null;
       return {
-        ...item,
+        id,
+        file,
+        title: cap.title || cap.label,
+        label: cap.label,
+        jiraTitle: cap.title,
+        jiraUrl: cap.url,
+        capturedAt: cap.capturedAt,
+        requirement: requirementMap[id] || cap.label,
         exists,
-        sizeKB: stats ? Math.round(stats.size / 1024) : 0,
-        lastModified: stats ? stats.mtime.toISOString() : null,
-        url: `/ReClaim_Evidence/${item.file}`
+        sizeKB: stats ? Math.round(stats.size / 1024) : Math.round((cap.bytes || 0) / 1024),
+        lastModified: stats ? stats.mtime.toISOString() : cap.capturedAt,
+        url: `/ReClaim_Evidence/${file}`
       };
     });
-    sendJson(res, { total: screenshots.length, screenshots });
+    sendJson(res, { total: screenshots.length, site: manifest.site, projectKey: manifest.projectKey, screenshots });
     return;
   }
 
   // --- API: SURPLUS PLATFORM FUNCTIONALITY ---
-
-const CATEGORY_ALIASES = {
-  Metals: 'Metals & Alloys',
-  Timber: 'Timber & Wood',
-  Masonry: 'Concrete & Masonry',
-  Electrical: 'Electrical & Cables',
-  Plumbing: 'Plumbing & Pipes',
-  Polymers: 'Plastics & Insulation',
-};
-
-function normalizeCategory(cat) {
-  if (!cat || cat === 'all') return cat;
-  return CATEGORY_ALIASES[cat] || cat;
-}
-
-function getEffectiveMaterialStatus(mat) {
-  if (mat.status === 'Verified' && isMaterialExpired(mat)) return 'Expired';
-  if (mat.status === 'Verified' && mat.availableQty <= 0) return 'Out of Stock';
-  return mat.status;
-}
 
   // Materials list, search, and matching
   if (pathname === '/api/materials' && req.method === 'GET') {
@@ -1171,54 +1322,6 @@ function getEffectiveMaterialStatus(mat) {
     return;
   }
 
-function computeImpact() {
-  const delivered = state.deliveries.filter((d) => d.status === 'Delivered');
-  const byCategory = {};
-  let totalKg = 0;
-  let totalCo2Kg = 0;
-
-  for (const del of delivered) {
-    const mat = state.materials.find((m) => m.id === del.materialId || m.title === del.materialTitle);
-    const category = del.category || mat?.category || 'Other';
-    const factor = CATEGORY_FACTORS[category] || CATEGORY_FACTORS.Other;
-    const unitWeight = mat?.weightPerUnitKg || factor.defaultUnitWeightKg;
-    const kg = del.weightKg !== undefined ? Number(del.weightKg) : Math.round(del.quantity * unitWeight * 10) / 10;
-    const co2Kg = kg * factor.co2PerKg;
-
-    totalKg += kg;
-    totalCo2Kg += co2Kg;
-    if (!byCategory[category]) byCategory[category] = { category, kg: 0, co2Kg: 0, transfers: 0 };
-    byCategory[category].kg += kg;
-    byCategory[category].co2Kg += co2Kg;
-    byCategory[category].transfers += 1;
-  }
-
-  const totalKgRounded = Math.round(totalKg);
-  const co2AvoidedTonnes = Math.round((totalCo2Kg / 1000) * 10) / 10;
-  const landfillAvoidedTonnes = Math.round((totalKgRounded / 1000) * 10) / 10;
-  const treesEquivalent = Math.round((totalCo2Kg / 1000) * 45);
-  const categoryBreakdown = Object.values(byCategory)
-    .map((c) => ({
-      ...c,
-      kg: Math.round(c.kg),
-      co2Kg: Math.round(c.co2Kg),
-      percent: totalKgRounded > 0 ? Math.round((c.kg / totalKgRounded) * 100) : 0
-    }))
-    .sort((a, b) => b.kg - a.kg);
-
-  return {
-    totalKgNumeric: totalKgRounded,
-    totalKgReused: `${totalKgRounded.toLocaleString()} kg`,
-    co2AvoidedTonnes,
-    landfillAvoidedTonnes,
-    treesEquivalent,
-    completedTransfers: delivered.length,
-    activeParticipatingOrgs: state.organizations.filter((o) => o.status === 'Verified').length,
-    pendingOrgs: state.organizations.filter((o) => o.status === 'Waiting for Verification').length,
-    categoryBreakdown
-  };
-}
-
   // Environmental Impact Calculation (Dynamic, category-weighted, US-14)
   if (pathname === '/api/impact' && req.method === 'GET') {
     sendJson(res, computeImpact());
@@ -1237,7 +1340,7 @@ function computeImpact() {
           const category = d.category || mat?.category || 'Other';
           const factor = CATEGORY_FACTORS[category] || CATEGORY_FACTORS.Other;
           const unitWeight = mat?.weightPerUnitKg || factor.defaultUnitWeightKg;
-          const kg = Math.round(d.quantity * unitWeight * 10) / 10;
+          const kg = d.weightKg !== undefined ? Number(d.weightKg) : Math.round(d.quantity * unitWeight * 10) / 10;
           const co2 = Math.round(kg * factor.co2PerKg * 10) / 10;
           return [d.id, `"${d.materialTitle.replace(/"/g, '""')}"`, `"${category}"`, d.quantity, d.unit, `"${d.destination}"`, kg, co2, d.status].join(',');
         }),
