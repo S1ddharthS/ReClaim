@@ -148,7 +148,7 @@ lines += [
     "To Do -> In Progress -> Done",
     "```",
     "",
-    "Sprint 1 demonstrates this progression for the six committed stories. **BUG-01** follows the same flow and closes with resolution **Fixed** before the sprint is completed. Sprint 2 begins with its selected backlog in To Do and the first story in progress.",
+    "Sprint 1 demonstrates this progression for the six committed stories. **BUG-01** follows the same flow and closes as **Done** with fix verification before the sprint is completed. Sprint 2 begins with its selected backlog in To Do and the first story in progress.",
     "",
     "## 11. Assignment traceability",
     "",

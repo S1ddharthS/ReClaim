@@ -15,21 +15,21 @@ const screenshots = [
     name: 'Project Creation & Summary Dashboard',
     file: '01_Project_Dashboard.png',
     req: 'Jira project creation/project dashboard',
-    desc: 'Shows project key RECL, project name ReClaim, description, active boards, and project navigation on Jira Cloud.'
+    desc: 'Shows ReClaim (RECL) summary with 22 work items (Done 7, In Progress 1, To Do 14) and project navigation on Jira Cloud.'
   },
   {
     num: 2,
     name: 'Product Backlog with User Stories and Sprints',
     file: '02_Product_Backlog.png',
     req: 'Product Backlog (minimum 10 stories)',
-    desc: 'Product Backlog view showing 16 User Stories across 5 Epics, active Sprint 2 (23 pts), and uncommitted backlog (26 pts).'
+    desc: 'Product Backlog view showing 16 User Stories + 1 Bug across 5 Epics, active Sprint 2 (23 pts), and remaining backlog (26 pts).'
   },
   {
     num: 3,
     name: 'User Story Details with Description & Acceptance Criteria',
     file: '03_User_Story_Details.png',
     req: 'User story with description & acceptance criteria',
-    desc: 'Detailed view of RECL-20 (Inspect Material Quality) displaying role statement, context narrative, numbered acceptance criteria, 5 story points, and High priority.'
+    desc: 'Detailed view of RECL-25 (Match Material Requests) showing role statement, context, acceptance criteria, DoD, 5 points, and High priority.'
   },
   {
     num: 4,
@@ -43,21 +43,21 @@ const screenshots = [
     name: 'Scrum Board Execution Workflow',
     file: '05_Scrum_Board_Execution.png',
     req: 'Scrum Board during execution',
-    desc: 'Live Scrum Board execution demonstrating issue movement across To Do, In Progress, and Done status columns.'
+    desc: 'Sprint 2 Scrum Board with Sprint insights panel showing RECL-22 In Progress (13% in progress) and 4 To Do items.'
   },
   {
     num: 6,
     name: 'Assigned Issues to Project Owner Siddharth Sanjay',
     file: '06_Assigned_Issues.png',
     req: 'Assigned tasks/issues',
-    desc: 'Jira filter 10004 displaying tasks and user stories assigned to project owner Siddharth Sanjay (24c52.siddharth@sjec.ac.in).'
+    desc: 'Jira filter 10004 displaying all 22 ReClaim work items assigned to Siddharth Sanjay (24c52.siddharth@sjec.ac.in).'
   },
   {
     num: 7,
     name: 'Bug Created, Tracked & Resolved (RECL-33)',
     file: '07_Bug_Tracking.png',
     req: 'Bug created and its status',
-    desc: 'Defect RECL-33 (Reserved Stock Incorrectly Remains Available in Inventory): High priority, reproduction steps, atomic fix verified, status Done, resolution Fixed.'
+    desc: 'Defect RECL-33 (Reserved Stock Incorrectly Remains Available in Inventory): High priority, atomic fix verified, status Done, resolution Done.'
   },
   {
     num: 8,
@@ -71,14 +71,14 @@ const screenshots = [
     name: 'Sprint 2 Board (Active Sprint with In Progress Work)',
     file: '09_Sprint_2_Board.png',
     req: 'Sprint 2 board',
-    desc: 'Active Sprint 2 (Sprint 2 - Find Materials, 23 pts) board showing RECL-22 In Progress and remaining stories in To Do.'
+    desc: 'Active Sprint 2 - Find Materials (23 pts, Nov 8 - Nov 20, 2026) board showing RECL-22 In Progress and 4 To Do stories.'
   },
   {
     num: 10,
-    name: 'Final Project Dashboard & Reporting Gadgets',
+    name: 'Final Project Summary & Progress Breakdown',
     file: '10_Final_Dashboard.png',
     req: 'Final project dashboard/report',
-    desc: 'Jira Dashboard 10001 configured with Activity Stream, Sprint Burndown, Sprint Health, Assigned to Me, and Filter Results gadgets.'
+    desc: 'Final ReClaim project summary showing status overview, priority breakdown, types of work, team workload, and epic progress.'
   }
 ];
 
