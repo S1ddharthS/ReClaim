@@ -48,6 +48,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
     }
     .logo-group {
       display: flex;
@@ -69,7 +71,8 @@
 
     .nav-links {
       display: flex;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
     }
     .nav-btn {
       background: none;
@@ -955,115 +958,71 @@
 
     <!-- 7. ENVIRONMENTAL IMPACT -->
     <div id="page-impact" class="page-content hidden">
-      <div class="section-header" style="display: flex; justify-content: space-between; align-items: center;">
+      <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2>Environmental Impact</h2>
-          <p>Clear, verifiable environmental numbers calculated from every successful material reuse.</p>
+          <p>Transparent environmental savings computed directly from completed material deliveries by category.</p>
         </div>
-        <button class="btn btn-secondary" onclick="showNotification('Exporting impact report (PDF / CSV)...')">Download Report</button>
+        <a href="/api/impact/export" download class="btn btn-secondary">Download CSV Report</a>
       </div>
 
       <div class="grid-4" style="margin-bottom: 24px;">
         <div class="stat-card">
           <div class="stat-label">Total Material Reused</div>
-          <div class="stat-value">1,420 kg</div>
+          <div class="stat-value" id="impactStatKg">—</div>
           <div class="stat-note">100% verified transfers</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Landfill Waste Avoided</div>
-          <div class="stat-value">1,420 kg</div>
+          <div class="stat-value" id="impactStatLandfill">—</div>
           <div class="stat-note">Kept out of local dumps</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Emissions Prevented</div>
-          <div class="stat-value">3.2 t CO₂e</div>
-          <div class="stat-note">Equivalent to 140 trees planted</div>
+          <div class="stat-value" id="impactStatCo2">—</div>
+          <div class="stat-note" id="impactStatTreesNote">Equivalent trees saved</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Completed Reuses</div>
-          <div class="stat-value">28</div>
-          <div class="stat-note">Zero disputes resolved</div>
+          <div class="stat-value" id="impactStatReuses">—</div>
+          <div class="stat-note" id="impactStatOrgsNote">Across partner companies</div>
         </div>
       </div>
 
       <div class="card">
         <h3 class="card-title">Waste Prevented by Material Type</h3>
-        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 20px;">Breakdown of all completed material exchanges.</p>
-
-        <div style="margin-bottom: 16px;">
-          <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 6px;">
-            <span><strong>Structural Metals & Steel</strong></span>
-            <span>840 kg (59%)</span>
-          </div>
-          <div style="height: 10px; background: #E2E8F0; border-radius: 5px; overflow: hidden;">
-            <div style="width: 59%; height: 100%; background: var(--primary);"></div>
-          </div>
-        </div>
-
-        <div style="margin-bottom: 16px;">
-          <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 6px;">
-            <span><strong>Timber & Formwork</strong></span>
-            <span>350 kg (25%)</span>
-          </div>
-          <div style="height: 10px; background: #E2E8F0; border-radius: 5px; overflow: hidden;">
-            <div style="width: 25%; height: 100%; background: #0D9488;"></div>
-          </div>
-        </div>
-
-        <div style="margin-bottom: 16px;">
-          <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 6px;">
-            <span><strong>Concrete & Masonry Bricks</strong></span>
-            <span>180 kg (13%)</span>
-          </div>
-          <div style="height: 10px; background: #E2E8F0; border-radius: 5px; overflow: hidden;">
-            <div style="width: 13%; height: 100%; background: var(--accent);"></div>
-          </div>
-        </div>
-
-        <div>
-          <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 6px;">
-            <span><strong>Plastics & Insulation</strong></span>
-            <span>50 kg (3%)</span>
-          </div>
-          <div style="height: 10px; background: #E2E8F0; border-radius: 5px; overflow: hidden;">
-            <div style="width: 3%; height: 100%; background: #64748B;"></div>
-          </div>
-        </div>
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 20px;">Live breakdown across all completed deliveries.</p>
+        <div id="impactCategoryBars"></div>
       </div>
     </div>
 
     <!-- 8. ADMIN OVERVIEW -->
     <div id="page-admin" class="page-content hidden">
-      <div class="section-header">
-        <h2>Platform Overview & Settings</h2>
-        <p>Simple management for member organizations, pending quality checks, and platform activity.</p>
+      <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+        <div>
+          <h2>Platform Overview & Settings</h2>
+          <p>Live management for member organizations, pending quality checks, and audit activity.</p>
+        </div>
+        <button class="btn btn-primary" onclick="openRegisterOrgModal()">+ Register Organization</button>
       </div>
 
       <div class="grid-3" style="margin-bottom: 24px;">
         <div class="card">
           <h3 class="card-title">Manage Organizations</h3>
-          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">28 verified organizations • 1 waiting for verification</p>
-          <div style="background: var(--bg); padding: 12px; border-radius: 6px; margin-bottom: 14px; font-size: 0.85rem;">
-            <strong>Waiting for review:</strong> Mangalore Green Infra LLP<br>
-            <span style="color: var(--text-muted);">Signed up today</span>
-          </div>
-          <button class="btn btn-sm btn-primary" onclick="showNotification('Organization verified successfully!')">Approve Organization</button>
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;" id="adminOrgSummary">Loading organizations...</p>
+          <div id="adminOrgsList"></div>
         </div>
 
         <div class="card">
           <h3 class="card-title">Quality Check Queue</h3>
-          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">1 material waiting for inspector review</p>
-          <div style="background: var(--bg); padding: 12px; border-radius: 6px; margin-bottom: 14px; font-size: 0.85rem;">
-            <strong>Item:</strong> Insulated Copper Wiring Spools (40 coils)<br>
-            <span style="color: var(--text-muted);">Submitted 4 hours ago</span>
-          </div>
-          <button class="btn btn-sm btn-primary" onclick="showNotification('Opening inspection review form...')">Review Material</button>
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;" id="adminInspectionSummary">Loading inspection queue...</p>
+          <div id="adminInspectionQueue"></div>
         </div>
 
         <div class="card">
-          <h3 class="card-title">User Roles & Access</h3>
-          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">Invite team members with simple permissions.</p>
-          <button class="btn btn-sm btn-secondary" onclick="showNotification('Opening invite team member dialog...')">+ Invite Team Member</button>
+          <h3 class="card-title">Recent Platform Activity</h3>
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">Auditable history of stock, inspection, and transfer actions.</p>
+          <div id="adminActivityFeed" style="max-height: 280px; overflow-y: auto;"></div>
         </div>
       </div>
     </div>
@@ -1469,6 +1428,88 @@
     </div>
   </div>
 
+  <!-- MODAL: QUALITY INSPECTION REVIEW -->
+  <div id="inspectMaterialModal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="inspectModalTitle">Review Material Quality</h3>
+        <button class="close-btn" onclick="closeInspectModal()">×</button>
+      </div>
+      <form onsubmit="submitInspection(event)">
+        <div id="inspectModalSummary" style="background: var(--bg); padding: 12px; border-radius: 8px; margin-bottom: 14px; font-size: 0.88rem;"></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inspectDecision">Inspection Decision *</label>
+            <select id="inspectDecision" onchange="toggleRejectReason()">
+              <option value="Approve">Approve (Mark Verified)</option>
+              <option value="Reject">Reject (Return to Supplier)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="inspectCondition">Verified Condition *</label>
+            <select id="inspectCondition">
+              <option value="New">New</option>
+              <option value="Like New">Like New</option>
+              <option value="Good">Good</option>
+              <option value="Fair">Fair</option>
+              <option value="Salvage">Salvage</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group hidden" id="inspectReasonGroup">
+          <label for="inspectReason">Rejection Reason *</label>
+          <input type="text" id="inspectReason" placeholder="e.g. Condition mismatch or missing photos">
+        </div>
+        <div class="form-group">
+          <label for="inspectNotes">Inspector Notes</label>
+          <textarea id="inspectNotes" rows="2" placeholder="Quality check observations..."></textarea>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          <button type="button" class="btn btn-secondary" onclick="closeInspectModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Inspection Decision</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: REGISTER ORGANIZATION -->
+  <div id="registerOrgModal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Register Organization</h3>
+        <button class="close-btn" onclick="closeRegisterOrgModal()">×</button>
+      </div>
+      <form onsubmit="submitNewOrganization(event)">
+        <div class="form-group">
+          <label for="orgName">Company Name *</label>
+          <input type="text" id="orgName" placeholder="e.g. Coastal Infra Tech Pvt Ltd" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="orgEmail">Work Email *</label>
+            <input type="email" id="orgEmail" placeholder="team@company.in" required>
+          </div>
+          <div class="form-group">
+            <label for="orgRole">Intended Role *</label>
+            <select id="orgRole">
+              <option value="Both">Both (Supplier & Buyer)</option>
+              <option value="Supplier">Supplier</option>
+              <option value="Buyer">Buyer</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="orgCity">Operating City *</label>
+          <input type="text" id="orgCity" placeholder="e.g. Bengaluru" required>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          <button type="button" class="btn btn-secondary" onclick="closeRegisterOrgModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Submit Registration</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     // App State Cache
     let appState = {
@@ -1497,11 +1538,13 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
 
       // Trigger data loads
+      if (pageId === 'home') loadImpact();
       if (pageId === 'browse') loadMaterials();
       if (pageId === 'stock') loadStock();
       if (pageId === 'requests') loadRequests();
       if (pageId === 'deliveries') loadDeliveries();
       if (pageId === 'impact') loadImpact();
+      if (pageId === 'admin') loadAdminOverview();
       if (pageId === 'scrum') loadScrumHub();
     }
 
@@ -1509,14 +1552,17 @@
     function updateRole() {
       const role = document.getElementById('roleSelector').value;
       appState.role = role;
-      const roleNames = {
-        supplier: 'Supplier Mode',
-        buyer: 'Buyer Mode',
-        inspector: 'Quality Inspector Mode',
-        logistics: 'Delivery Coordinator Mode',
-        admin: 'Administrator Mode'
+      const roleGuidance = {
+        supplier: 'Supplier Mode — List leftover materials, manage stock, and approve requests.',
+        buyer: 'Buyer Mode — Browse verified listings, match requirements, and submit requests.',
+        inspector: 'Quality Inspector Mode — Open Admin > Quality Check Queue to verify or reject items.',
+        logistics: 'Delivery Coordinator Mode — Open Deliveries to advance stages, confirm drop-offs, or resolve mismatches.',
+        admin: 'Administrator Mode — Open Admin to verify organizations, inspect items, and audit platform activity.'
       };
-      showNotification('Switched to ' + roleNames[role] + '. Simplified everyday English active across all views.');
+      showNotification(roleGuidance[role] || 'Role switched.');
+      if (role === 'inspector' || role === 'admin') showPage('admin');
+      if (role === 'logistics') showPage('deliveries');
+      if (role === 'buyer') showPage('browse');
     }
 
     // Notifications
@@ -2259,15 +2305,219 @@
           document.getElementById('homeStatOrgs').textContent = data.activeParticipatingOrgs;
           document.getElementById('homeStatTransfersNote').textContent = `${data.completedTransfers} completed transfers`;
         }
-        const statCards = document.querySelectorAll('#page-impact .stat-number');
-        if (statCards.length >= 4) {
-          statCards[0].textContent = data.totalKgReused;
-          statCards[1].textContent = data.co2AvoidedTonnes + ' t';
-          statCards[2].textContent = data.landfillAvoidedTonnes + ' t';
-          statCards[3].textContent = data.treesEquivalent;
+        const impactKg = document.getElementById('impactStatKg');
+        if (impactKg) {
+          impactKg.textContent = data.totalKgReused;
+          document.getElementById('impactStatLandfill').textContent = `${data.landfillAvoidedTonnes} t`;
+          document.getElementById('impactStatCo2').textContent = `${data.co2AvoidedTonnes} t CO₂e`;
+          document.getElementById('impactStatTreesNote').textContent = `Equivalent to ${data.treesEquivalent} trees planted`;
+          document.getElementById('impactStatReuses').textContent = data.completedTransfers;
+          document.getElementById('impactStatOrgsNote').textContent = `${data.activeParticipatingOrgs} verified organizations`;
+        }
+        const barsDiv = document.getElementById('impactCategoryBars');
+        if (barsDiv) {
+          const colors = ['var(--primary)', '#0D9488', 'var(--accent)', '#6366F1', '#64748B'];
+          const breakdown = data.categoryBreakdown || [];
+          if (!breakdown.length) {
+            barsDiv.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem;">No completed deliveries recorded yet.</p>';
+          } else {
+            barsDiv.innerHTML = breakdown.map((c, idx) => `
+              <div style="margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 6px;">
+                  <span><strong>${escapeHtml(c.category)}</strong> (${c.transfers} transfer${c.transfers === 1 ? '' : 's'})</span>
+                  <span>${c.kg.toLocaleString()} kg (${c.percent}%) • ${c.co2Kg.toLocaleString()} kg CO₂e</span>
+                </div>
+                <div style="height: 10px; background: #E2E8F0; border-radius: 5px; overflow: hidden;">
+                  <div style="width: ${c.percent}%; height: 100%; background: ${colors[idx % colors.length]};"></div>
+                </div>
+              </div>
+            `).join('');
+          }
         }
       } catch (err) {
         console.error('Error loading impact stats:', err);
+      }
+    }
+
+    // --- ADMIN & QUALITY INSPECTION INTEGRATION ---
+    let pendingInspectionsCache = [];
+    let activeInspectId = null;
+
+    async function loadAdminOverview() {
+      try {
+        const [orgRes, inspRes, actRes] = await Promise.all([
+          fetch('/api/organizations'),
+          fetch('/api/inspections'),
+          fetch('/api/activity')
+        ]);
+        const orgData = await orgRes.json();
+        const inspData = await inspRes.json();
+        const actData = await actRes.json();
+
+        document.getElementById('adminOrgSummary').textContent =
+          `${orgData.verifiedCount} verified organization${orgData.verifiedCount === 1 ? '' : 's'} • ${orgData.pendingCount} waiting for verification`;
+
+        const orgListDiv = document.getElementById('adminOrgsList');
+        orgListDiv.innerHTML = (orgData.organizations || []).slice(0, 6).map(o => `
+          <div style="background: var(--bg); padding: 10px 12px; border-radius: 6px; margin-bottom: 10px; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <div>
+              <strong>${escapeHtml(o.name)}</strong><br>
+              <span style="color: var(--text-muted);">${escapeHtml(o.role)} • ${escapeHtml(o.city)} • ${escapeHtml(o.status)}</span>
+            </div>
+            <div>
+              ${o.status === 'Waiting for Verification'
+                ? `<button class="btn btn-sm btn-primary" onclick="approveOrganization('${escapeHtml(o.id)}')">Approve</button>`
+                : `<button class="btn btn-sm btn-secondary" onclick="toggleOrganizationPause('${escapeHtml(o.id)}')">${o.status === 'Paused' ? 'Resume' : 'Pause'}</button>`
+              }
+            </div>
+          </div>
+        `).join('');
+
+        pendingInspectionsCache = inspData.pending || [];
+        document.getElementById('adminInspectionSummary').textContent =
+          `${inspData.pendingCount} material${inspData.pendingCount === 1 ? '' : 's'} waiting for inspector review`;
+
+        const inspDiv = document.getElementById('adminInspectionQueue');
+        if (!pendingInspectionsCache.length) {
+          inspDiv.innerHTML = '<div style="background: var(--success-bg); color: #166534; padding: 12px; border-radius: 6px; font-size: 0.86rem;">All submitted materials have been inspected!</div>';
+        } else {
+          inspDiv.innerHTML = pendingInspectionsCache.map(m => `
+            <div style="background: var(--bg); padding: 12px; border-radius: 6px; margin-bottom: 10px; font-size: 0.85rem;">
+              <strong>${escapeHtml(m.title)}</strong> (${m.availableQty} ${escapeHtml(m.unit)})<br>
+              <span style="color: var(--text-muted);">${escapeHtml(m.id)} • ${escapeHtml(m.supplier)} • ${escapeHtml(m.location)}</span>
+              <div style="margin-top: 8px;">
+                <button class="btn btn-sm btn-primary" onclick="openInspectModal('${escapeHtml(m.id)}')">Review Material</button>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        const actDiv = document.getElementById('adminActivityFeed');
+        actDiv.innerHTML = (actData.events || []).slice(0, 10).map(e => `
+          <div style="border-bottom: 1px solid var(--border); padding: 8px 0; font-size: 0.82rem;">
+            <strong style="color: var(--primary-dark);">${escapeHtml(e.action)}</strong> — ${escapeHtml(e.actor)}<br>
+            <span style="color: var(--text-muted);">${escapeHtml(e.detail)}</span>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error('Error loading admin overview:', err);
+      }
+    }
+
+    async function approveOrganization(orgId) {
+      try {
+        const res = await fetch(`/api/organizations/${orgId}/approve`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          showNotification(`${data.organization.name} verified successfully!`);
+          loadAdminOverview();
+          loadImpact();
+        }
+      } catch (err) {
+        showNotification('Error approving organization.');
+      }
+    }
+
+    async function toggleOrganizationPause(orgId) {
+      try {
+        const res = await fetch(`/api/organizations/${orgId}/pause`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          showNotification(`${data.organization.name} status updated to ${data.organization.status}.`);
+          loadAdminOverview();
+          loadImpact();
+        }
+      } catch (err) {
+        showNotification('Error updating organization status.');
+      }
+    }
+
+    function openInspectModal(matId) {
+      const m = pendingInspectionsCache.find(item => item.id === matId);
+      if (!m) return;
+      activeInspectId = matId;
+      document.getElementById('inspectModalTitle').textContent = `Inspect ${m.title}`;
+      document.getElementById('inspectModalSummary').innerHTML = `
+        <strong>ID:</strong> ${escapeHtml(m.id)} • <strong>Category:</strong> ${escapeHtml(m.category)}<br>
+        <strong>Supplier:</strong> ${escapeHtml(m.supplier)} • <strong>Quantity:</strong> ${m.availableQty} ${escapeHtml(m.unit)}<br>
+        <strong>Location:</strong> ${escapeHtml(m.location)} • <strong>Notes:</strong> ${escapeHtml(m.description)}
+      `;
+      document.getElementById('inspectDecision').value = 'Approve';
+      document.getElementById('inspectCondition').value = m.condition || 'Like New';
+      document.getElementById('inspectReason').value = '';
+      document.getElementById('inspectNotes').value = '';
+      toggleRejectReason();
+      document.getElementById('inspectMaterialModal').classList.remove('hidden');
+    }
+
+    function closeInspectModal() {
+      document.getElementById('inspectMaterialModal').classList.add('hidden');
+    }
+
+    function toggleRejectReason() {
+      const dec = document.getElementById('inspectDecision').value;
+      document.getElementById('inspectReasonGroup').classList.toggle('hidden', dec !== 'Reject');
+    }
+
+    async function submitInspection(event) {
+      event.preventDefault();
+      if (!activeInspectId) return;
+      const decision = document.getElementById('inspectDecision').value;
+      const condition = document.getElementById('inspectCondition').value;
+      const reason = document.getElementById('inspectReason').value;
+      const notes = document.getElementById('inspectNotes').value;
+      try {
+        const res = await fetch(`/api/materials/${activeInspectId}/inspect`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ decision, condition, reason, notes })
+        });
+        const data = await res.json();
+        if (data.success) {
+          closeInspectModal();
+          showNotification(`Inspection saved: ${data.material.id} is now "${data.material.status}".`);
+          loadAdminOverview();
+          loadMaterials();
+          loadStock();
+        } else {
+          showNotification(data.error || 'Could not save inspection.');
+        }
+      } catch (err) {
+        showNotification('Error saving inspection decision.');
+      }
+    }
+
+    function openRegisterOrgModal() {
+      document.getElementById('registerOrgModal').classList.remove('hidden');
+    }
+
+    function closeRegisterOrgModal() {
+      document.getElementById('registerOrgModal').classList.add('hidden');
+    }
+
+    async function submitNewOrganization(event) {
+      event.preventDefault();
+      const name = document.getElementById('orgName').value;
+      const email = document.getElementById('orgEmail').value;
+      const role = document.getElementById('orgRole').value;
+      const city = document.getElementById('orgCity').value;
+      try {
+        const res = await fetch('/api/organizations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, role, city })
+        });
+        const data = await res.json();
+        if (data.success) {
+          closeRegisterOrgModal();
+          event.target.reset();
+          showNotification(`${data.organization.name} (${data.organization.id}) registered — Waiting for Verification.`);
+          loadAdminOverview();
+        } else {
+          showNotification(data.error || 'Could not register organization.');
+        }
+      } catch (err) {
+        showNotification('Error registering organization.');
       }
     }
 
