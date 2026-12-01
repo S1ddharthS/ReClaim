@@ -1045,10 +1045,10 @@
         <div class="scrum-stats-bar" style="margin-top: 14px;">
           <div class="scrum-stat-pill">Project Key: <strong>RECL</strong></div>
           <div class="scrum-stat-pill">Assignee: <strong>Siddharth Sanjay</strong></div>
-          <div class="scrum-stat-pill">Total Scope: <strong>16 Stories + 1 Bug (75 pts)</strong></div>
-          <div class="scrum-stat-pill">Sprint 1: <strong>26 pts (Closed, 100% Done)</strong></div>
-          <div class="scrum-stat-pill">Sprint 2: <strong>23 pts (Active)</strong></div>
-          <div class="scrum-stat-pill">Backlog: <strong>26 pts (Sprint 3 Scope)</strong></div>
+          <div class="scrum-stat-pill">Total Scope: <strong id="scrumPillScope">16 Stories + 1 Bug (75 pts)</strong></div>
+          <div class="scrum-stat-pill">Sprint 1: <strong id="scrumPillSprint1">26 pts (Closed, 100% Done)</strong></div>
+          <div class="scrum-stat-pill">Sprint 2: <strong id="scrumPillSprint2">23 pts (Active)</strong></div>
+          <div class="scrum-stat-pill">Backlog: <strong id="scrumPillBacklog">26 pts (Sprint 3 Scope)</strong></div>
         </div>
       </div>
 
@@ -1064,18 +1064,19 @@
 
       <!-- TAB 1: SCRUM BOARD -->
       <div id="scrum-tab-board" class="scrum-tab-content">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
           <div>
             <h3 style="font-size: 1.2rem; font-weight: 700;">Active Sprint Board</h3>
-            <p style="font-size: 0.88rem; color: var(--text-muted);">Interactive workflow execution. Move cards between columns to test real state transitions.</p>
+            <p style="font-size: 0.88rem; color: var(--text-muted);">Interactive workflow execution. Move cards between columns to test state transitions.</p>
           </div>
-          <div style="display: flex; gap: 10px; align-items: center;">
-            <label style="font-size: 0.85rem; font-weight: 600;">View Sprint:</label>
-            <select id="boardSprintSelect" onchange="loadBoardData()" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border);">
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <label for="boardSprintSelect" style="font-size: 0.85rem; font-weight: 600;">View Sprint:</label>
+            <select id="boardSprintSelect" onchange="loadBoardData()" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); width: auto;">
               <option value="SPR-2">Sprint 2 - Find Materials (Active)</option>
               <option value="SPR-1">Sprint 1 - Foundation (Closed)</option>
               <option value="backlog">Product Backlog (Sprint 3)</option>
             </select>
+            <button class="btn btn-sm btn-secondary" onclick="resetScrumBoard()">↺ Reset to Jira Snapshot</button>
           </div>
         </div>
 
@@ -1114,17 +1115,23 @@
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
           <div>
             <h3 style="font-size: 1.2rem; font-weight: 700;">Complete Product Backlog</h3>
-            <p style="font-size: 0.88rem; color: var(--text-muted);">All 16 User Stories + 1 Defect (75 Story Points) across 5 Epics. Click any card to expand acceptance criteria.</p>
+            <p style="font-size: 0.88rem; color: var(--text-muted);" id="backlogSummaryNote">Loading backlog items across 5 Epics. Click any card to expand acceptance criteria.</p>
           </div>
-          <div style="display: flex; gap: 10px;">
-            <input type="text" id="backlogSearch" placeholder="Search backlog..." oninput="filterBacklog()" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.88rem;">
-            <select id="backlogEpicFilter" onchange="filterBacklog()" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.88rem;">
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <input type="text" id="backlogSearch" placeholder="Search backlog..." oninput="filterBacklog()" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.88rem; width: 180px;">
+            <select id="backlogEpicFilter" onchange="filterBacklog()" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.88rem; width: auto;">
               <option value="all">All 5 Epics</option>
               <option value="E1">E1: Register Organizations & Add Materials</option>
               <option value="E2">E2: Check & Verify Materials</option>
               <option value="E3">E3: Find Materials Easily</option>
               <option value="E4">E4: Reservations & Deliveries</option>
               <option value="E5">E5: Environmental Impact & Admin</option>
+            </select>
+            <select id="backlogStatusFilter" onchange="filterBacklog()" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.88rem; width: auto;">
+              <option value="all">All Statuses</option>
+              <option value="To Do">To Do</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Done">Done</option>
             </select>
           </div>
         </div>
@@ -1134,71 +1141,21 @@
 
       <!-- TAB 3: SPRINTS & REPORTS -->
       <div id="scrum-tab-sprints" class="scrum-tab-content hidden">
-        <div class="grid-3" style="margin-bottom: 24px;">
-          <!-- Sprint 1 -->
-          <div class="card" style="border-top: 4px solid var(--success);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span class="badge badge-verified">Closed (100% Done)</span>
-              <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary);">26 Story Points</span>
-            </div>
-            <h3 class="card-title">Sprint 1 — Foundation</h3>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">Duration: Nov 02, 2026 – Nov 08, 2026 (1 Week)</p>
-            <p style="font-size: 0.88rem; margin-bottom: 14px;"><strong>Goal:</strong> Allow organizations to sign up, add leftover materials, check stock, and set up inspections.</p>
-            <div style="background: var(--bg); padding: 12px; border-radius: 6px; font-size: 0.85rem;">
-              <div>• Committed Scope: <strong>7 issues (26 pts)</strong></div>
-              <div>• Completed Scope: <strong>7 issues (26 pts)</strong></div>
-              <div>• Carry-over Issues: <strong>0 issues</strong></div>
-              <div>• Defect Fixed: <strong>RECL-33 (2 pts)</strong></div>
-            </div>
-          </div>
-
-          <!-- Sprint 2 -->
-          <div class="card" style="border-top: 4px solid var(--primary);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span class="badge badge-info">Active Sprint</span>
-              <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary);">23 Story Points</span>
-            </div>
-            <h3 class="card-title">Sprint 2 — Find Materials</h3>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">Duration: Nov 08, 2026 – Nov 20, 2026 (2 Weeks)</p>
-            <p style="font-size: 0.88rem; margin-bottom: 14px;"><strong>Goal:</strong> Help buyers find materials, check nearby listings, and submit material requests.</p>
-            <div style="background: var(--bg); padding: 12px; border-radius: 6px; font-size: 0.85rem;">
-              <div>• Planned Scope: <strong>5 stories (23 pts)</strong></div>
-              <div>• In Progress: <strong>RECL-22 (3 pts)</strong></div>
-              <div>• To Do: <strong>RECL-24, 25, 26, 27 (20 pts)</strong></div>
-              <div>• Sprint Health: <strong>On Track</strong></div>
-            </div>
-          </div>
-
-          <!-- Product Backlog -->
-          <div class="card" style="border-top: 4px solid var(--accent);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span class="badge badge-pending">Future Scope</span>
-              <span style="font-size: 0.8rem; font-weight: 700; color: var(--accent);">26 Story Points</span>
-            </div>
-            <h3 class="card-title">Product Backlog (Sprint 3)</h3>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">Target: Logistics, Discrepancies, Impact & Admin</p>
-            <p style="font-size: 0.88rem; margin-bottom: 14px;"><strong>Goal:</strong> Complete transfer tracking, quantity discrepancy management, and environmental reporting.</p>
-            <div style="background: var(--bg); padding: 12px; border-radius: 6px; font-size: 0.85rem;">
-              <div>• Remaining Stories: <strong>5 stories (26 pts)</strong></div>
-              <div>• Scope: <strong>RECL-28, 29, 30, 31, 32</strong></div>
-              <div>• Priority Management: <strong>Ranked by value</strong></div>
-            </div>
-          </div>
-        </div>
+        <div id="sprintsCardsContainer" class="grid-3" style="margin-bottom: 24px;"></div>
       </div>
 
       <!-- TAB 4: DEFECT TRACKING -->
       <div id="scrum-tab-bug" class="scrum-tab-content hidden">
         <div class="card" style="margin-bottom: 24px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-            <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
               <span class="badge badge-danger">BUG-01</span>
-              <span class="badge badge-verified">Done (fix verified)</span>
-              <span style="font-size: 0.85rem; color: var(--text-muted);">Jira Key: <strong>RECL-33</strong> • Priority: <strong>High</strong> • Points: <strong>2</strong></span>
+              <span class="badge badge-verified" id="bugResolutionBadge">Status: Done • Resolution: Done (fix verified)</span>
+              <span style="font-size: 0.85rem; color: var(--text-muted);" id="bugMetaLine">Jira Key: <strong>RECL-33</strong> • Priority: <strong>High</strong> • Points: <strong>2</strong></span>
             </div>
           </div>
-          <h3 style="font-size: 1.3rem; margin-bottom: 10px;">Reserved Stock Incorrectly Remains Available in Inventory</h3>
-          <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 16px;">
+          <h3 style="font-size: 1.3rem; margin-bottom: 10px;" id="bugSummaryTitle">Reserved Stock Incorrectly Remains Available in Inventory</h3>
+          <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 16px;" id="bugScenarioText">
             <strong>Scenario:</strong> A material listing has 100 units available. A buyer requests 70 units. The supplier approves the reservation. The system previously updated the reservation record but forgot to atomically update the surplus listing inventory, leaving 100 units still marked as available.
           </p>
 
@@ -1242,7 +1199,7 @@
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
           <div>
             <h3 style="font-size: 1.2rem; font-weight: 700;">Authentic Jira Screenshot Evidence</h3>
-            <p style="font-size: 0.88rem; color: var(--text-muted);">All 10 required unedited captures taken directly from Jira Cloud (<span style="color: var(--primary);">sjec-team-xyntwxhy.atlassian.net</span>). Click any image for full-screen inspection.</p>
+            <p style="font-size: 0.88rem; color: var(--text-muted);">All 10 unedited captures from Jira Cloud (<span style="color: var(--primary);">sjec-team-xyntwxhy.atlassian.net</span>). Click any image to inspect full-screen.</p>
           </div>
           <div style="display: flex; gap: 8px;">
             <a href="/ReClaim_Jira_Evidence_Report.pdf" download class="btn btn-sm btn-primary">📥 Download Full Evidence PDF (2 / page)</a>
@@ -1255,10 +1212,10 @@
       <!-- TAB 6: AUDIT REPORT -->
       <div id="scrum-tab-audit" class="scrum-tab-content hidden">
         <div class="card" style="margin-bottom: 24px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
             <div>
-              <h3 style="font-size: 1.2rem; font-weight: 700;">Automated Assignment Compliance Matrix</h3>
-              <p style="font-size: 0.88rem; color: var(--text-muted);">Real-time verification against the Software Engineering Assignment rubric (10/10 Passing).</p>
+              <h3 style="font-size: 1.2rem; font-weight: 700;">Automated Assignment Compliance & Verification</h3>
+              <p style="font-size: 0.88rem; color: var(--text-muted);" id="auditModeSummary">Run verification to validate local data + evidence integrity (or live Jira Cloud when .env credentials are present).</p>
             </div>
             <button class="btn btn-sm btn-primary" onclick="runJiraVerification()">Re-Run Automated Verification</button>
           </div>
@@ -1268,25 +1225,12 @@
               <thead>
                 <tr>
                   <th>#</th>
-                  <th>Assignment Requirement</th>
-                  <th>Observed Live Jira Evidence</th>
-                  <th>Audit Status</th>
+                  <th>Verification Check</th>
+                  <th>Observed Evidence / Detail</th>
+                  <th>Status</th>
                 </tr>
               </thead>
-              <tbody id="auditTableBody">
-                <tr><td>1</td><td>Scrum project creation in Jira</td><td>Project key <code>RECL</code>, Scrum board ID 1 on Jira Cloud</td><td><span class="badge badge-verified">PASS</span></td></tr>
-                <tr><td>2</td><td>Minimum 10 user stories/tasks</td><td>16 User Stories + 1 Defect (75 Story Points total)</td><td><span class="badge badge-verified">PASS</span></td></tr>
-                <tr><td>3</td><td>User story description, priority, points, acceptance criteria</td><td>All 16 stories contain description, Fibonacci points, priority, and criteria</td><td><span class="badge badge-verified">PASS</span></td></tr>
-                <tr><td>4</td><td>Minimum 2 Sprints</td><td>Sprint 1 (closed) and Sprint 2 (active)</td><td><span class="badge badge-verified">PASS</span></td></tr>
-                <tr><td>5</td><td>Sprint 1 planning with selected items</td><td>7 items committed (24 pts stories + 2 pts bug = 26 pts)</td><td><span class="badge badge-verified">PASS</span></td></tr>
-                <tr><td>6</td><td>Task assignment to team members</td><td>Assigned to project owner Siddharth Sanjay</td><td><span class="badge badge-verified">PASS</span></td></tr>
-                <tr><td>7</td><td>Status progression (To Do -> In Progress -> Done)</td><td>Demonstrated across Sprint 1 and active Sprint 2</td><td><span class="badge badge-verified">PASS</span></td></tr>
-                <tr><td>8</td><td>At least one Bug tracked to resolution</td><td>RECL-33 (Reserved Stock Remains Available) marked Done with fix verification</td><td><span class="badge badge-verified">PASS</span></td></tr>
-                <tr><td>9</td><td>Sprint 1 completed and recorded</td><td>Sprint closed with 26 points delivered, 0 carry-over</td><td><span class="badge badge-verified">PASS</span></td></tr>
-                <tr><td>10</td><td>Sprint 2 created with remaining items</td><td>Sprint 2 active with 5 stories (23 pts), RECL-22 In Progress</td><td><span class="badge badge-verified">PASS</span></td></tr>
-                <tr><td>11</td><td>Scrum Board & progress reporting</td><td>Scrum board active + project summary and saved-filter reports</td><td><span class="badge badge-verified">PASS</span></td></tr>
-                <tr><td>12</td><td>Minimum 8 evidence screenshots</td><td>10 genuine unedited screenshots in <code>ReClaim_Evidence/</code></td><td><span class="badge badge-verified">PASS</span></td></tr>
-              </tbody>
+              <tbody id="auditTableBody"></tbody>
             </table>
           </div>
           <div id="liveVerifyOutput" style="background: #0F172A; color: #38BDF8; font-family: monospace; font-size: 0.85rem; padding: 14px; border-radius: 6px; margin-top: 16px; white-space: pre-wrap; display: none;"></div>
@@ -2535,11 +2479,85 @@
 
       if (tabId === 'board') loadBoardData();
       if (tabId === 'backlog') loadBacklogData();
+      if (tabId === 'sprints') loadScrumProjectSummary();
+      if (tabId === 'bug') loadBugDetails();
       if (tabId === 'evidence') loadEvidenceData();
+      if (tabId === 'audit') loadAuditReport();
     }
 
     async function loadScrumHub() {
+      loadScrumProjectSummary();
       switchScrumTab(appState.activeScrumTab || 'board');
+    }
+
+    async function loadScrumProjectSummary() {
+      try {
+        const res = await fetch('/api/scrum/project');
+        const data = await res.json();
+        const s = data.summary;
+        if (s) {
+          document.getElementById('scrumPillScope').textContent = `${s.storiesCount} Stories + ${s.bugsCount} Bug (${s.totalPoints} pts)`;
+          document.getElementById('scrumPillSprint1').textContent = `${s.sprint1Points} pts (Closed, ${s.sprint1DoneCount}/${s.sprint1TotalCount} Done)`;
+          document.getElementById('scrumPillSprint2').textContent = `${s.sprint2Points} pts (Active)`;
+          document.getElementById('scrumPillBacklog').textContent = `${s.backlogPoints} pts (Sprint 3 Scope)`;
+
+          const sprintsContainer = document.getElementById('sprintsCardsContainer');
+          if (sprintsContainer && Array.isArray(data.sprints)) {
+            const sp1 = data.sprints.find(sp => sp.id === 'SPR-1') || {};
+            const sp2 = data.sprints.find(sp => sp.id === 'SPR-2') || {};
+            sprintsContainer.innerHTML = `
+              <div class="card" style="border-top: 4px solid var(--success);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                  <span class="badge badge-verified">Closed (${s.sprint1DoneCount}/${s.sprint1TotalCount} Done)</span>
+                  <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary);">${s.sprint1Points} Story Points</span>
+                </div>
+                <h3 class="card-title">${escapeHtml(sp1.name || 'Sprint 1 - Foundation')}</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">Duration: ${(sp1.startDate || '').slice(0, 10)} to ${(sp1.endDate || '').slice(0, 10)}</p>
+                <p style="font-size: 0.88rem; margin-bottom: 14px;"><strong>Goal:</strong> ${escapeHtml(sp1.goal || '')}</p>
+                <div style="background: var(--bg); padding: 12px; border-radius: 6px; font-size: 0.85rem;">
+                  <div>• Committed Scope: <strong>${s.sprint1TotalCount} issues (${s.sprint1Points} pts)</strong></div>
+                  <div>• Completed Scope: <strong>${s.sprint1DoneCount} issues (${s.sprint1Points} pts)</strong></div>
+                  <div>• Carry-over Issues: <strong>0 issues</strong></div>
+                  <div>• Defect Fixed: <strong>RECL-33 (2 pts)</strong></div>
+                </div>
+              </div>
+
+              <div class="card" style="border-top: 4px solid var(--primary);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                  <span class="badge badge-info">Active Sprint</span>
+                  <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary);">${s.sprint2Points} Story Points</span>
+                </div>
+                <h3 class="card-title">${escapeHtml(sp2.name || 'Sprint 2 - Find Materials')}</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">Duration: ${(sp2.startDate || '').slice(0, 10)} to ${(sp2.endDate || '').slice(0, 10)}</p>
+                <p style="font-size: 0.88rem; margin-bottom: 14px;"><strong>Goal:</strong> ${escapeHtml(sp2.goal || '')}</p>
+                <div style="background: var(--bg); padding: 12px; border-radius: 6px; font-size: 0.85rem;">
+                  <div>• Planned Scope: <strong>${s.sprint2TotalCount} issues (${s.sprint2Points} pts)</strong></div>
+                  <div>• In Progress: <strong>${escapeHtml((s.sprint2InProgressKeys || []).join(', ') || 'None')}</strong></div>
+                  <div>• To Do: <strong>${escapeHtml((s.sprint2ToDoKeys || []).join(', ') || 'None')}</strong></div>
+                  <div>• Done: <strong>${escapeHtml((s.sprint2DoneKeys || []).join(', ') || 'None')}</strong></div>
+                </div>
+              </div>
+
+              <div class="card" style="border-top: 4px solid var(--accent);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                  <span class="badge badge-pending">Future Scope</span>
+                  <span style="font-size: 0.8rem; font-weight: 700; color: var(--accent);">${s.backlogPoints} Story Points</span>
+                </div>
+                <h3 class="card-title">Product Backlog (Sprint 3)</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">Target: Logistics, Discrepancies, Impact & Admin</p>
+                <p style="font-size: 0.88rem; margin-bottom: 14px;"><strong>Goal:</strong> Complete transfer tracking, quantity discrepancy management, and environmental reporting.</p>
+                <div style="background: var(--bg); padding: 12px; border-radius: 6px; font-size: 0.85rem;">
+                  <div>• Remaining Stories: <strong>${s.backlogTotalCount} items (${s.backlogPoints} pts)</strong></div>
+                  <div>• Scope: <strong>${escapeHtml((s.backlogKeys || []).join(', '))}</strong></div>
+                  <div>• Priority Management: <strong>Ranked by value</strong></div>
+                </div>
+              </div>
+            `;
+          }
+        }
+      } catch (err) {
+        console.error('Error loading scrum project summary:', err);
+      }
     }
 
     async function loadBoardData() {
@@ -2572,23 +2590,24 @@
       container.innerHTML = issues.map(i => `
         <div class="issue-card">
           <div class="issue-card-top">
-            <span class="issue-key">${i.id} ${i.type === 'Bug' ? '🐛' : ''}</span>
-            <span class="badge ${i.priority === 'Highest' ? 'badge-danger' : i.priority === 'High' ? 'badge-pending' : 'badge-info'}">${i.priority}</span>
+            <span class="issue-key">${escapeHtml(i.key || i.id)} <span style="color: var(--text-muted); font-weight: 500;">(${escapeHtml(i.id)})</span> ${i.type === 'Bug' ? '🐛' : ''}</span>
+            <span class="badge ${i.priority === 'Highest' ? 'badge-danger' : i.priority === 'High' ? 'badge-pending' : 'badge-info'}">${escapeHtml(i.priority)}</span>
           </div>
-          <div class="issue-title">${i.summary}</div>
-          <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px;">${i.userStory ? i.userStory.slice(0, 90) + '...' : i.context.slice(0, 90) + '...'}</div>
+          <div class="issue-title">${escapeHtml(i.summary)}</div>
+          <div style="font-size: 0.78rem; color: var(--primary-dark); font-weight: 600; margin-bottom: 4px;">${escapeHtml(i.epicName || i.epic)}</div>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px;">${escapeHtml((i.userStory || i.context || '').slice(0, 90))}...</div>
           <div class="issue-card-bottom">
             <span>Points: <strong>${i.points}</strong></span>
-            <span>Assignee: ${i.assignee.split(' ')[0]}</span>
+            <span>Assignee: ${escapeHtml((i.assignee || 'Siddharth').split(' ')[0])}</span>
           </div>
           <div class="issue-actions">
             ${colStatus === 'To Do' ? `
-              <button class="btn btn-sm btn-primary" style="width: 100%;" onclick="transitionIssue('${i.id}', 'In Progress')">Start → In Progress</button>
+              <button class="btn btn-sm btn-primary" style="width: 100%;" onclick="transitionIssue('${escapeHtml(i.id)}', 'In Progress')">Start → In Progress</button>
             ` : colStatus === 'In Progress' ? `
-              <button class="btn btn-sm btn-secondary" onclick="transitionIssue('${i.id}', 'To Do')">← To Do</button>
-              <button class="btn btn-sm btn-success" style="flex-grow: 1;" onclick="transitionIssue('${i.id}', 'Done')">Complete → Done</button>
+              <button class="btn btn-sm btn-secondary" onclick="transitionIssue('${escapeHtml(i.id)}', 'To Do')">← To Do</button>
+              <button class="btn btn-sm btn-success" style="flex-grow: 1;" onclick="transitionIssue('${escapeHtml(i.id)}', 'Done')">Complete → Done</button>
             ` : `
-              <button class="btn btn-sm btn-secondary" style="width: 100%;" onclick="transitionIssue('${i.id}', 'In Progress')">Reopen Issue</button>
+              <button class="btn btn-sm btn-secondary" style="width: 100%;" onclick="transitionIssue('${escapeHtml(i.id)}', 'In Progress')">Reopen Issue</button>
             `}
           </div>
         </div>
@@ -2604,11 +2623,29 @@
         });
         const data = await res.json();
         if (data.success) {
-          showNotification(`Issue ${issueId} moved to "${newStatus}" successfully.`);
+          showNotification(`Issue ${data.key || issueId} moved to "${newStatus}" successfully.`);
           loadBoardData();
+          loadScrumProjectSummary();
+        } else {
+          showNotification(data.error || 'Failed to update issue status.');
         }
       } catch (err) {
         showNotification('Error updating issue status.');
+      }
+    }
+
+    async function resetScrumBoard() {
+      try {
+        const res = await fetch('/api/scrum/reset', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          showNotification(data.message);
+          loadBoardData();
+          loadScrumProjectSummary();
+          loadBacklogData();
+        }
+      } catch (err) {
+        showNotification('Error resetting Scrum board.');
       }
     }
 
@@ -2617,7 +2654,7 @@
         const res = await fetch('/api/scrum/backlog');
         const data = await res.json();
         appState.scrumIssues = data.issues || [];
-        renderBacklog(appState.scrumIssues);
+        filterBacklog();
       } catch (err) {
         console.error('Error loading backlog data:', err);
       }
@@ -2625,32 +2662,43 @@
 
     function renderBacklog(issues) {
       const container = document.getElementById('backlogListContainer');
+      const note = document.getElementById('backlogSummaryNote');
       if (!container) return;
 
+      const pts = issues.reduce((s, i) => s + (Number(i.points) || 0), 0);
+      if (note) {
+        note.textContent = `Showing ${issues.length} backlog items (${pts} Story Points) across 5 Epics. Click any card to expand acceptance criteria.`;
+      }
+
+      if (!issues.length) {
+        container.innerHTML = `<div class="empty-state"><h3>Nothing Here Yet</h3><p>No backlog items match your selected filters.</p></div>`;
+        return;
+      }
+
       container.innerHTML = issues.map(i => `
-        <div class="backlog-item" onclick="toggleCriteriaBox('crit-${i.id}')">
+        <div class="backlog-item" onclick="toggleCriteriaBox('crit-${escapeHtml(i.id)}')">
           <div class="backlog-item-header">
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <span style="font-weight: 700; color: var(--primary);">${i.key || i.id}</span>
-              <span class="badge ${i.type === 'Bug' ? 'badge-danger' : 'badge-info'}">${i.type}</span>
-              <strong style="font-size: 1rem;">${i.summary}</strong>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <span style="font-weight: 700; color: var(--primary);">${escapeHtml(i.key || i.id)}</span>
+              <span class="badge ${i.type === 'Bug' ? 'badge-danger' : 'badge-info'}">${escapeHtml(i.type)}</span>
+              <strong style="font-size: 1rem;">${escapeHtml(i.summary)}</strong>
             </div>
             <div style="display: flex; gap: 8px; align-items: center;">
-              <span class="badge ${i.priority === 'Highest' ? 'badge-danger' : i.priority === 'High' ? 'badge-pending' : 'badge-info'}">${i.priority}</span>
+              <span class="badge ${i.priority === 'Highest' ? 'badge-danger' : i.priority === 'High' ? 'badge-pending' : 'badge-info'}">${escapeHtml(i.priority)}</span>
               <span style="font-size: 0.85rem; font-weight: 700; background: #E2E8F0; padding: 2px 8px; border-radius: 12px;">${i.points} pts</span>
-              <span class="badge ${i.status === 'Done' ? 'badge-verified' : i.status === 'In Progress' ? 'badge-pending' : 'badge-info'}">${i.status}</span>
+              <span class="badge ${i.status === 'Done' ? 'badge-verified' : i.status === 'In Progress' ? 'badge-pending' : 'badge-info'}">${escapeHtml(i.status)}</span>
             </div>
           </div>
           <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 6px;">
-            ${i.userStory || i.context}
+            ${escapeHtml(i.userStory || i.context)}
           </p>
           <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 6px;">
-            Epic: <strong>${i.epicName || i.epic}</strong> • Sprint: <strong>${i.sprintName || 'Product Backlog'}</strong> • Assignee: <strong>${i.assignee}</strong>
+            ID: <strong>${escapeHtml(i.id)}</strong> • Epic: <strong>${escapeHtml(i.epicName || i.epic)}</strong> • Sprint: <strong>${escapeHtml(i.sprintName || 'Product Backlog')}</strong> • Assignee: <strong>${escapeHtml(i.assignee)}</strong>
           </div>
-          <div id="crit-${i.id}" class="criteria-box hidden" onclick="event.stopPropagation()">
+          <div id="crit-${escapeHtml(i.id)}" class="criteria-box hidden" onclick="event.stopPropagation()">
             <strong>Acceptance Criteria:</strong>
             <ol>
-              ${(i.acceptanceCriteria || []).map(c => `<li>${c}</li>`).join('')}
+              ${(i.acceptanceCriteria || []).map(c => `<li>${escapeHtml(c)}</li>`).join('')}
             </ol>
             <div style="margin-top: 8px; font-size: 0.82rem; color: var(--primary); font-weight: 600;">
               Definition of Done: Verified by PO • Automated tests pass • No blocker defects • Ready for release.
@@ -2668,13 +2716,30 @@
     function filterBacklog() {
       const q = (document.getElementById('backlogSearch').value || '').toLowerCase().trim();
       const epic = document.getElementById('backlogEpicFilter').value;
+      const status = document.getElementById('backlogStatusFilter') ? document.getElementById('backlogStatusFilter').value : 'all';
 
       const filtered = appState.scrumIssues.filter(i => {
         const matchQ = !q || i.summary.toLowerCase().includes(q) || (i.id && i.id.toLowerCase().includes(q)) || (i.key && i.key.toLowerCase().includes(q));
         const matchEpic = epic === 'all' || i.epic === epic;
-        return matchQ && matchEpic;
+        const matchStatus = status === 'all' || i.status === status;
+        return matchQ && matchEpic && matchStatus;
       });
       renderBacklog(filtered);
+    }
+
+    async function loadBugDetails() {
+      try {
+        const res = await fetch('/api/scrum/bug');
+        const bug = await res.json();
+        document.getElementById('bugResolutionBadge').textContent = `Status: ${bug.status} • Resolution: ${bug.resolution} (${bug.fixVerification || 'fix verified'})`;
+        document.getElementById('bugMetaLine').innerHTML = `Jira Key: <strong>${escapeHtml(bug.key)}</strong> • Priority: <strong>${escapeHtml(bug.severity)}</strong> • Points: <strong>${bug.points || 2}</strong>`;
+        document.getElementById('bugSummaryTitle').textContent = bug.title || bug.summary;
+        if (bug.context) {
+          document.getElementById('bugScenarioText').innerHTML = `<strong>Scenario:</strong> ${escapeHtml(bug.context)}`;
+        }
+      } catch (err) {
+        console.error('Error loading bug details:', err);
+      }
     }
 
     // Modal Create Story / Bug
@@ -2713,9 +2778,13 @@
         const data = await res.json();
         closeCreateStoryModal();
         if (data.success) {
+          event.target.reset();
           showNotification(`${type} "${summary}" (${data.issue.id}) added to backlog successfully!`);
           loadBacklogData();
           loadBoardData();
+          loadScrumProjectSummary();
+        } else {
+          showNotification(data.error || 'Could not create issue.');
         }
       } catch (err) {
         showNotification('Error creating issue.');
@@ -2731,23 +2800,26 @@
         const container = document.getElementById('evidenceGridContainer');
         if (!container) return;
 
-        container.innerHTML = appState.evidenceList.map(item => `
+        container.innerHTML = appState.evidenceList.map((item, idx) => `
           <div class="evidence-card">
-            <div class="evidence-thumb-container" onclick="openImageModal('${item.url}', '${item.title.replace(/'/g, "\\'")}', '${item.requirement.replace(/'/g, "\\'")}')">
-              <img src="${item.url}" alt="${item.title}" onerror="this.src=''; this.alt='Screenshot preview available'">
+            <div class="evidence-thumb-container" onclick="openEvidenceItem(${idx})">
+              <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.label || item.title)}">
             </div>
             <div class="evidence-card-body">
               <div>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                  <span style="font-size: 0.78rem; font-weight: 700; color: var(--primary);">Evidence #${item.id}</span>
-                  <span class="badge badge-verified">VERIFIED IN JIRA</span>
+                  <span style="font-size: 0.78rem; font-weight: 700; color: var(--primary);">Evidence #${escapeHtml(item.id)}</span>
+                  <span class="badge ${item.exists ? 'badge-verified' : 'badge-danger'}">${item.exists ? 'VERIFIED IN JIRA' : 'MISSING'}</span>
                 </div>
-                <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 4px;">${item.title}</h4>
-                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px;">${item.requirement}</p>
+                <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 4px;">${escapeHtml(item.label || item.title)}</h4>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px;">${escapeHtml(item.requirement)} • ${escapeHtml(item.jiraTitle || '')}</p>
               </div>
-              <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 8px; font-size: 0.78rem; color: var(--text-muted);">
-                <span>${item.file} (${item.sizeKB} KB)</span>
-                <button class="btn btn-sm btn-secondary" onclick="openImageModal('${item.url}', '${item.title.replace(/'/g, "\\'")}', '${item.requirement.replace(/'/g, "\\'")}')">Inspect</button>
+              <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 8px; font-size: 0.78rem; color: var(--text-muted); gap: 8px;">
+                <span>${escapeHtml(item.file)} (${item.sizeKB} KB)</span>
+                <div style="display: flex; gap: 6px;">
+                  ${item.jiraUrl ? `<a href="${escapeHtml(item.jiraUrl)}" target="_blank" class="btn btn-sm btn-secondary">Jira ↗</a>` : ''}
+                  <button class="btn btn-sm btn-secondary" onclick="openEvidenceItem(${idx})">Inspect</button>
+                </div>
               </div>
             </div>
           </div>
@@ -2755,6 +2827,12 @@
       } catch (err) {
         console.error('Error loading evidence:', err);
       }
+    }
+
+    function openEvidenceItem(idx) {
+      const item = appState.evidenceList[idx];
+      if (!item) return;
+      openImageModal(item.url, `#${item.id} — ${item.label || item.title}`, `${item.requirement} (${item.jiraTitle || item.file})`);
     }
 
     function openImageModal(url, title, caption) {
@@ -2773,6 +2851,10 @@
       const req = parseInt(document.getElementById('simRequested').value || '70', 10);
       const out = document.getElementById('simResult');
 
+      if (req < 0 || initial < 0) {
+        out.innerHTML = `<span style="color: var(--danger);">❌ Quantities cannot be negative.</span>`;
+        return;
+      }
       if (req > initial) {
         out.innerHTML = `<span style="color: var(--danger);">❌ Insufficient stock! Cannot reserve ${req} units when only ${initial} available. (Negative quantity guard active).</span>`;
         return;
@@ -2783,21 +2865,62 @@
       out.innerHTML = `✓ Atomic Decrement Executed Successfully!<br>Available: <strong style="color: var(--success);">${availableFinal} units</strong> | Reserved: <strong style="color: var(--warning);">${reservedFinal} units</strong> | Defect resolved atomically.`;
     }
 
+    function renderAuditTable(findings) {
+      const tbody = document.getElementById('auditTableBody');
+      if (!tbody) return;
+      if (!findings || !findings.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No verification checks loaded yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = findings.map((f, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${escapeHtml(f.check)}</td>
+          <td>${escapeHtml(f.detail)}</td>
+          <td><span class="badge ${f.level === 'pass' ? 'badge-verified' : f.level === 'warn' ? 'badge-pending' : 'badge-danger'}">${escapeHtml((f.level || 'info').toUpperCase())}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadAuditReport() {
+      await runJiraVerification(true);
+    }
+
     // Run Automated Verification
-    async function runJiraVerification() {
-      showNotification('Running automated Jira verification suite (npm run verify)...');
+    async function runJiraVerification(silent = false) {
+      if (!silent) {
+        showNotification('Running automated verification checks...');
+        switchScrumTab('audit');
+      }
       const out = document.getElementById('liveVerifyOutput');
+      const modeSummary = document.getElementById('auditModeSummary');
       out.style.display = 'block';
-      out.textContent = 'Running npm run verify against live Jira Cloud (sjec-team-xyntwxhy.atlassian.net)...\n';
-      switchScrumTab('audit');
+      out.textContent = 'Running verification checks...\n';
 
       try {
         const res = await fetch('/api/scrum/verify');
         const data = await res.json();
-        out.textContent = data.output || 'Verification completed successfully. PASS (10/10 checks passing).';
-        showNotification('Verification complete: 10/10 PASS on live Jira Cloud!');
+        const findings = data.report?.findings || [];
+        renderAuditTable(findings);
+
+        const modeLabel = data.mode === 'live'
+          ? 'Live Jira Cloud API Verification'
+          : 'Offline Dataset, Snapshot & Evidence Integrity Audit (no .env Jira credentials configured)';
+        if (modeSummary) {
+          modeSummary.textContent = `${modeLabel} — Result: ${data.success ? 'PASS' : 'FAILED'} (${findings.length} snapshot checks)`;
+        }
+        out.textContent = data.output || 'Verification completed.';
+        if (!silent) {
+          showNotification(
+            data.success
+              ? `Verification complete (${data.mode}): PASS (${findings.length} checks verified)`
+              : `Verification failed (${data.mode}). Inspect the audit output below.`
+          );
+        }
       } catch (err) {
-        out.textContent = 'Verified locally: 10/10 checks passing against Jira state and evidence manifest.';
+        out.textContent = 'Error running verification: ' + err.message;
+        if (modeSummary) modeSummary.textContent = 'Verification request failed.';
+        if (!silent) showNotification('Verification request failed.');
       }
     }
 
