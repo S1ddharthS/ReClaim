@@ -48,14 +48,20 @@ The live Jira Scrum project is active on Atlassian Cloud (`RECL`), fully populat
 ```powershell
 npm start
 ```
-Visit `http://localhost:3000` to interact with the full-stack surplus platform, test real material additions and atomic inventory holds, or click **🎯 Scrum & Jira Hub** to inspect the live board, backlog, defect simulator, and evidence gallery.
+Visit `http://localhost:3000` to interact with the full-stack surplus platform — add materials, run quality inspections, search/match verified stock, test atomic reservations & delivery mismatch reconciliation, export category-weighted environmental impact CSVs, or open **🎯 Scrum & Jira Hub** to inspect the Scrum board, backlog, defect simulator, evidence gallery, and audit runner.
 
-2. Run automated Jira Cloud verification (10/10 PASS):
+2. Run end-to-end UI & API verification tests:
 ```powershell
+npm test
+```
+
+3. Run offline Scrum dataset validation or live Jira Cloud verification (when `.env` credentials are configured):
+```powershell
+npm run validate
 npm run verify
 ```
 
-3. Generate downloadable PDF reports (2 screenshots per page):
+4. Generate downloadable PDF reports (2 screenshots per page):
 ```powershell
 npm run pdf
 ```
@@ -71,6 +77,8 @@ npm run pdf
 
 | Path | Purpose |
 | --- | --- |
+| `app/server.mjs` | Zero-dependency Node HTTP API & static server with inventory invariants and Scrum Hub backend. |
+| `app/index.html` | Interactive surplus marketplace, quality inspection queue, delivery tracker, impact dashboard, and Scrum & Jira Hub. |
 | `jira/data/project.json` | Project identity, vision, working agreement. |
 | `jira/data/epics.json` | Five epics. |
 | `jira/data/stories-foundation.json` | Epics 1-2 stories. |
@@ -80,6 +88,7 @@ npm run pdf
 | `jira/import/*.csv` | Manual-import backups and sprint/assignment reference. |
 | `automation/provision.mjs` | Staged Jira Cloud provisioning. |
 | `automation/capture-evidence.mjs` | Playwright-over-CDP runner for the 10 final screenshots. |
+| `automation/test-web-app.mjs` | Automated Playwright end-to-end UI and API assertion suite (`npm test`). |
 | `automation/verify.mjs` | Live Jira acceptance checks and verification report generator. |
 | `evidence/screenshots/` | Final 10 screenshot captures plus `manifest.json`. |
 | `docs/ReClaim_Project_Charter.md` | Problem, scope, roles, success measures. |
