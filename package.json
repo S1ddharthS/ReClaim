@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node app/server.mjs",
+    "test": "node automation/test-web-app.mjs",
     "check": "node automation/check-access.mjs",
     "validate": "node automation/provision.mjs --dry-run",
     "provision": "node automation/provision.mjs --phase=all",
